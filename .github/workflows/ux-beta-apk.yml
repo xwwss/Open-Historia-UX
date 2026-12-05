@@ -1,4 +1,4 @@
-name: Build Open Historia UX Beta V0.8
+name: Build Open Historia UX Beta V0.9
 on:
   workflow_dispatch:
   push:
@@ -8,6 +8,7 @@ on:
       - localize-ux-v0.6.mjs
       - provider-presets-v0.7.mjs
       - map-presentation-v0.8.mjs
+      - data-map-v0.9.mjs
       - .github/workflows/ux-beta-apk.yml
 permissions:
   contents: read
@@ -58,6 +59,8 @@ jobs:
         run: node provider-presets-v0.7.mjs upstream
       - name: Preserve and check original map presentation
         run: node map-presentation-v0.8.mjs upstream
+      - name: Add and check read-only economic and population maps
+        run: node data-map-v0.9.mjs upstream
       - name: Build web bundle
         working-directory: upstream
         env:
@@ -84,6 +87,6 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/Open-Historia-UX-Beta.apk"
       - uses: actions/upload-artifact@v6
         with:
-          name: Open-Historia-UX-Beta-V0.8
+          name: Open-Historia-UX-Beta-V0.9
           path: Open-Historia-UX-Beta.apk
           if-no-files-found: error
