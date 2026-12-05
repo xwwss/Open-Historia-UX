@@ -1,10 +1,11 @@
-name: Build Open Historia UX Beta V0.5
+name: Build Open Historia UX Beta V0.6
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
       - open-historia-ux-v0.5.patch
+      - localize-ux-v0.6.mjs
       - .github/workflows/ux-beta-apk.yml
 permissions:
   contents: read
@@ -46,6 +47,11 @@ jobs:
           command -v sdkmanager
           sdkmanager --version
           test -f "$ANDROID_HOME/platforms/android-35/android.jar"
+      - name: Apply and test Chinese-first localization
+        run: |
+          node localize-ux-v0.6.mjs upstream
+          cd upstream
+          node --test src/runtime/languagePacks.test.js
       - name: Build web bundle
         working-directory: upstream
         env:
@@ -72,6 +78,6 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/Open-Historia-UX-Beta.apk"
       - uses: actions/upload-artifact@v6
         with:
-          name: Open-Historia-UX-Beta
+          name: Open-Historia-UX-Beta-V0.6
           path: Open-Historia-UX-Beta.apk
           if-no-files-found: error
