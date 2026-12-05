@@ -1,0 +1,70 @@
+name: Build Open Historia UX Beta V0.5
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - open-historia-ux-v0.5.patch
+      - .github/workflows/ux-beta-apk.yml
+permissions:
+  contents: read
+concurrency:
+  group: ux-beta-apk-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: Open-Historia/open-historia
+          ref: 8a051cb80808dc1ae11a6924ebc2ea2715a6ff4c
+          path: upstream
+          persist-credentials: false
+      - name: Apply verified V0.5 patch
+        working-directory: upstream
+        run: |
+          git apply --check ../open-historia-ux-v0.5.patch
+          git apply ../open-historia-ux-v0.5.patch
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Android SDK
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Build web bundle
+        working-directory: upstream
+        env:
+          VITE_APP_TRACK: ux-beta
+          VITE_APP_BUILD: ${{ github.run_number }}
+        run: npm ci && npm run build:android
+      - uses: actions/cache@v4
+        with:
+          path: upstream/mobile/map-cache
+          key: ux-beta-map-${{ hashFiles('upstream/mobile/map-assets.android.json') }}
+      - name: Compile debug APK
+        working-directory: upstream/mobile
+        env:
+          OH_ANDROID_CHANNEL: beta
+          OH_ANDROID_BUILD: ${{ github.run_number }}
+        run: |
+          npm ci
+          npm run map
+          npm run www
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/Open-Historia-UX-Beta.apk"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Open-Historia-UX-Beta
+          path: Open-Historia-UX-Beta.apk
+          if-no-files-found: error
