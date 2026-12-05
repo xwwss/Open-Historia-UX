@@ -1,4 +1,4 @@
-name: Build Open Historia UX Beta V0.10
+name: Build Open Historia UX Beta V0.11
 on:
   workflow_dispatch:
   push:
@@ -10,6 +10,7 @@ on:
       - map-presentation-v0.8.mjs
       - data-map-v0.9.mjs
       - network-fix-v0.10.mjs
+      - short-requests-v0.11.mjs
       - .github/workflows/ux-beta-apk.yml
 permissions:
   contents: read
@@ -64,6 +65,8 @@ jobs:
         run: node data-map-v0.9.mjs upstream
       - name: Fix and check Android AI network transport
         run: node network-fix-v0.10.mjs upstream
+      - name: Apply and test shorter requests and compact history
+        run: node short-requests-v0.11.mjs upstream
       - name: Build web bundle
         working-directory: upstream
         env:
@@ -90,6 +93,6 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/Open-Historia-UX-Beta.apk"
       - uses: actions/upload-artifact@v6
         with:
-          name: Open-Historia-UX-Beta-V0.10
+          name: Open-Historia-UX-Beta-V0.11
           path: Open-Historia-UX-Beta.apk
           if-no-files-found: error
