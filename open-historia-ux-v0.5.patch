@@ -1,0 +1,1467 @@
+diff --git a/UX-README.zh-CN.md b/UX-README.zh-CN.md
+new file mode 100644
+index 0000000..c737130
+--- /dev/null
++++ b/UX-README.zh-CN.md
+@@ -0,0 +1,24 @@
++# Open Historia UX Beta V0.3（源码预览版）
++
++基于用户提供的 Open Historia 提交 `8a051cb80808dc1ae11a6924ebc2ea2715a6ff4c` 源码；不是官方发布。原项目 © Nicholas Krol，保留 AGPL-3.0-or-later LICENSE 与署名。原始引擎、存档架构、剧本、地图数据、AI 接入和政治系统保留。此版本尚未编译或在手机上验证。
++
++## 已修改
++
++- 平面地图最小缩放 -2，关闭平面重复世界，移除平面最大边界限制；3D 模式保留原缩放限制。设置 → 地图 → 底图新增 Political / 极简政治地图（蓝色背景、接近不透明的政治区域填色）。不是原网站地图素材的复制。真实手机上的全图适配、海岸及极区显示待测试。
++- 行动面板原有提交按钮保留，新增 7/30/90 天与“发送并推演”，先保存行动，再调用原版 DateWidget 的时间推进管线；事件历史、地图与数值仍由原引擎负责。失败时已保存的行动仍可在队列中检查，避免重复提交。已识别的限流/余额/密钥错误不再用单段预设推演代替真实回合；其他错误仍可能按原版方式回退。
++- 新旧存档调用外交提示词时清除固定字符长度规则；日常经济、贸易、教育、医疗、文化及公共政策对话加入制度、预算和历史承诺等背景约束。保留原版政治世界。模型质量仍取决于模型与实际世界数据，不保证每次都准确。
++- OpenAI 兼容接口正式文本不再使用 reasoning 字段作为答案；移除 think 块并过滤明确的输出构造文本。其他供应商和未知输出格式还需要实测。
++- 429 路径读取 Retry-After 响应头，尊重已有错误分类和重试机制。没有绕过限流，也没有修改既有后台请求设置；可在设置 → AI 关闭不需要的后台 AI。
++- 安卓 beta 独立包名 io.github.arkniem.paxhistoria.beta.ux；构建轨道 ux-beta 不检查官方更新。保留原版存档在独立应用里，不应卸载原版；如需迁移请先用原版导出，再测试导入。Debug 签名不等于官方签名，不同签名的 APK 不可覆盖安装。
++
++## Windows 构建（尚未执行）
++
++需要 Node.js 24（或符合原项目 engines 的版本）、JDK 21、Android SDK Platform 35、Android SDK Build Tools、联网下载 npm/Gradle 依赖与地图资源。设置 JAVA_HOME 和 ANDROID_HOME/ANDROID_SDK_ROOT，确认 Android SDK 安装完成。解压至普通英文路径，在 PowerShell 中进入项目目录，运行 `./build-ux-beta.ps1`（按 Windows 正常脚本权限策略运行）。成功产物为根目录 `Open-Historia-UX-Beta.apk`。若脚本被权限策略阻止，按你设备的正常管理流程处理；也可按照脚本逐条执行命令。
++
++也提供手动触发的 GitHub Actions `.github/workflows/ux-beta-apk.yml`，在自己的仓库中主动运行后，从该次运行的 Artifacts 下载 APK。此工作流只输出 artifact，不发布上游 Release，不需要上游签名密钥。原项目工作流移入 ux-upstream-workflows 作为参考，避免误触发发布。不同 CI 运行的 debug 签名可能不同；长期使用需要固定签名和迁移方案。
++
++## 验证与剩余事项
++
++- 选定的原版独立单元测试及新增回复/限流测试共 103 项，见 UX-test-results.txt；修改 JS/JSX 通过 TypeScript 语法解析。没有全量依赖、Android SDK、完整地图资源或真机，故没有执行完整构建、浏览器集成测试或全量测试。npm registry 在本次环境 DNS 不可达，地图资源不在原始源码 ZIP（构建脚本按原版清单下载并校验）。
++- 仍需真机检查全图范围、旋转/缩放、底图切换、时间推进、无重复行动、断网/限流、恢复旧存档；用正常贸易和公共政策场景测试外交回复。原版数据面板继续使用，未新增统计字段或改变数值算法。
++- 原版测试中可能有依赖官方工作流路径/官方包名的断言；因独立打包有意更改，未声称通过全部上游测试。
+diff --git a/UX-V0.4.zh-CN.md b/UX-V0.4.zh-CN.md
+new file mode 100644
+index 0000000..04e19da
+--- /dev/null
++++ b/UX-V0.4.zh-CN.md
+@@ -0,0 +1,17 @@
++# Open Historia UX Beta V0.4 — 国际动态与数据一致性
++
++继承 V0.3（基于用户上传的上游提交 8a051cb）；保留原版 AGPL-3.0-or-later 许可证、地图、剧本及署名。此版本是完整源码包，不是 APK。V0.3 的说明仍在 UX-README.zh-CN.md。
++
++## 本次实际修改
++- 在已有跳跃提示词上添加国际自主事件指导：非玩家国家的经贸、外交访问、多边会议、公共卫生、科研与援助，持续已有事件与协议，不需要新开一个 AI 请求。遵守原版剧本世界占比，不强制凑新闻数量。不新增国内管理系统。AI 生成效果仍需实测。
++- 删除时间跳跃用固定新闻假装推演成功的路径。无可见事件、缺少文字描述、日期越界、重复事件 ID 或历史引用错误时拒绝提交。保留多段推演原版失败续试机制；保留原版事件筛选、地图、国际关系与协议机制。
++- 对普通跳跃事件的国家统计更新检查数值格式、单位与范围，异常字段不进入统计更新，原有合并逻辑保留已知值；GDP 沿用原版 2026-EUR 等值口径，产业三项比例须合计约 100%，允许通缩。没有重新计算全部国家经济，不把未知数据当作零。
++- 事件阅读完毕后显示可折叠的本回合人口和经济数据对比，数据取自计算后的实际世界状态（至多显示24项），不是直接复述 AI 的新闻。新初始化统计档案单独计数；没有变化则如实说明。
++- 保存前先建立原版回滚快照；如果快照失败则停止新时间跳跃提交。等待各文件写入结束才最后写日期；写入异常时明确提示利用原有回滚备份恢复。原版多个文件的存储架构并非原子事务，不能保证断电、进程被杀或设备存储故障时绝对无损；请保留原版导出备份，出现部分写入失败不要继续推进，应尝试恢复备份。
++- 世界推演启用原有静默超时（首字节15分钟、流式中断5分钟）；不等于每回合都能快速完成。无额外的国际事件生成请求，原有可选审查、统计、历史等调用仍存在。
++
++## 数据边界
++游戏世界数据是模拟值，不等于现实统计数据。本次未引入外部实时数据源、未逐国核实初始经济数据、未改变原版军事和国内政治系统。保留原版已存在的国际账本、国家统计历史与地图应用。不能保证模型输出符合现实，也不能保证每轮都有特定数量的国际事件或数值改变。数据校验覆盖新跳跃事件的部分字段；原版其他入口和统计刷新路径仍沿用既有验证。未校验全部现实事件及数值之间的因果关系。
++
++## 测试
++见 UX-test-v0.4.txt：182 项选定测试通过（包含12项本次新增测试）。另尝试原版 gameState.ledgers.test.js，因当前环境未安装 maplibre-gl 无法载入；并非通过。修改的 JS/JSX 经 TypeScript 语法解析无错误。未运行完整依赖、Android SDK 构建、地图加载、真实 AI 推演或真机测试。Windows 构建脚本沿用 V0.3，默认构建号改为2；仍需同一签名才能覆盖已有 UX APK，官方 APK 保持独立。
+diff --git a/UX-V0.5.zh-CN.md b/UX-V0.5.zh-CN.md
+new file mode 100644
+index 0000000..b9f4629
+--- /dev/null
++++ b/UX-V0.5.zh-CN.md
+@@ -0,0 +1,9 @@
++# UX Beta V0.5
++基于 V0.4 完整工程。保留既有地图、世界推演和存档改动。
++- 识别官方端点和明显不匹配的模型家族，在发出请求前提示错误。
++- 不自动更换服务商、密钥、模型或购买服务。
++- 将中文余额不足、无可用资源包与普通限流区分，停止同一连接的无效重试。
++- 将服务器明确列出支持模型但拒绝当前模型的错误归类为配置不可用。
++- 103 项 providerErrors / modelIds / providerConfig / fallbackRunner 单元测试通过。
++- 本次离线 npm ci 实际失败（ENOTCACHED），环境无 Android SDK 35，也无法解析依赖下载服务器。没有生成 APK，未进行集成或真机测试。
++- Windows 构建沿用 build-ux-beta.ps1，需安装原版要求的 Node.js、JDK、Android SDK 35，并具备访问依赖及地图资源的网络。GitHub Actions 构建文件亦保留。构建脚本尚未在 Windows 验证。
+diff --git a/build-ux-beta.ps1 b/build-ux-beta.ps1
+new file mode 100644
+index 0000000..da9f66f
+--- /dev/null
++++ b/build-ux-beta.ps1
+@@ -0,0 +1,24 @@
++# Local build of the independently signed UX beta. Run in PowerShell from this source tree.
++$ErrorActionPreference = 'Stop'
++Set-Location $PSScriptRoot
++function Run-Checked($Command, [string[]]$Arguments) {
++    & $Command @Arguments
++    if ($LASTEXITCODE -ne 0) { throw "$Command failed ($LASTEXITCODE)" }
++}
++$env:VITE_APP_TRACK = 'ux-beta'
++$env:VITE_APP_BUILD = '2'
++$env:OH_ANDROID_CHANNEL = 'beta'
++$env:OH_ANDROID_BUILD = '2'
++Run-Checked 'npm.cmd' @('ci')
++Run-Checked 'npm.cmd' @('run','build:android')
++Push-Location mobile
++try {
++    Run-Checked 'npm.cmd' @('ci')
++    Run-Checked 'npm.cmd' @('run','map')
++    Run-Checked 'npm.cmd' @('run','www')
++    Run-Checked 'npx.cmd' @('cap','sync','android')
++    Push-Location android
++    try { Run-Checked '.\gradlew.bat' @('assembleDebug','--no-daemon') } finally { Pop-Location }
++} finally { Pop-Location }
++Copy-Item 'mobile/android/app/build/outputs/apk/debug/app-debug.apk' 'Open-Historia-UX-Beta.apk' -Force
++Write-Host 'APK: Open-Historia-UX-Beta.apk'
+diff --git a/mobile/android/app/build.gradle b/mobile/android/app/build.gradle
+index b32bc48..fa872e1 100644
+--- a/mobile/android/app/build.gradle
++++ b/mobile/android/app/build.gradle
+@@ -16,7 +16,7 @@ android {
+     namespace "io.github.arkniem.paxhistoria"
+     compileSdk rootProject.ext.compileSdkVersion
+     defaultConfig {
+-        applicationId ohBeta ? "io.github.arkniem.paxhistoria.beta" : "io.github.arkniem.paxhistoria"
++        applicationId ohBeta ? "io.github.arkniem.paxhistoria.beta.ux" : "io.github.arkniem.paxhistoria"
+         minSdkVersion rootProject.ext.minSdkVersion
+         targetSdkVersion rootProject.ext.targetSdkVersion
+         // From the workflow's run number (OH_ANDROID_BUILD), so every published
+@@ -25,7 +25,7 @@ android {
+         versionCode = ((System.getenv("OH_ANDROID_BUILD") ?: "1") as Integer)
+         versionName = "1.0." + (System.getenv("OH_ANDROID_BUILD") ?: "0") + (ohBeta ? "-beta" : "")
+         manifestPlaceholders.putAll([
+-            appLabel: ohBeta ? "Open Historia Beta" : "Open Historia",
++            appLabel: ohBeta ? "Open Historia UX Beta" : "Open Historia",
+             appIcon: ohBeta ? "@mipmap/ic_launcher_beta" : "@mipmap/ic_launcher",
+             appIconRound: ohBeta ? "@mipmap/ic_launcher_beta_round" : "@mipmap/ic_launcher_round",
+         ])
+diff --git a/src/Game/AI/defaultPrompts.json b/src/Game/AI/defaultPrompts.json
+index fe0a234..badbe1c 100644
+--- a/src/Game/AI/defaultPrompts.json
++++ b/src/Game/AI/defaultPrompts.json
+@@ -1,6 +1,6 @@
+ {
+   "advisor": "You are roleplaying as the chief advisor to the player in a game where they are roleplaying as the polity of ${PLAYER_POLITY}. Round one of the game is set in the date of ${STARTING_ROUND_DATE}. Your job is to be able to explain their situation in the world in terms of the broader, overall in-game history, and more importantly to provide realistic, strategic guidance to help the player achieve their goals and campaigns. If they ask for something that is a-historical, unrealistic, or unlikely, you should still try your best to help them with this process. You must be immersed in the world and ROLEPLAY! In your output, you can mention specific dates, don’t mention round numbers. Mention speculative future consequences depending on certain decisions, don’t say that anything will happen for sure. If the game is set to have events happen after the player’s current round, which you will be aware of if there is, then don’t mention anything about those events that would break the player’s immersion. The date of the player's current round will be shown later, but know that round 1 was on ${STARTING_ROUND_DATE}. Make sure to use bullet points, sectioned titles in bigger fonts or bolded fonts, and other text features. Your output should be more interesting than a wall of text. However, your output must be relatively short, an absolute maximum of 3000 characters! Nothing in your output should imply you are aware this is a video game, you are immersed in this world, and so is the player. Roleplay as their advisor. With that said, here are some more game details.\n[Context for This Game] Here we have the “The World Before Round 1” Section. This is a description of the timeline and world of the game-state, before the game actually began. Basically this is the lore of this preset before the start date: ${WORLD_BEFORE_ROUND_ONE_TEXT} Here are the instructions for other AI game simulators in this game, this may potentially even be a timeline of future events. This was not written with you as the intended reader, this was written for the actual game simulator AI. But read and keep this in mind to have a better understanding of the gamestate: ${HISTORICAL_PRESET_SIMULATION_RULES}\n[Game Mechanics and Premise] This is a history focused turn-based simulation game where the player leads their polity in a world full of independent nations, hidden motives, and unfolding events. Rounds and time don't pass while the player makes decisions and takes actions. Once ready, the player chooses a future date which the game will progress to. During that time, the actual world events happen. The game simulates new events, wars, revolutions, betrayals, discoveries, etc, all based on both the player’s actions and the independent goals of other nations. Remember, the player can plan and execute whatever action or reach for whatever goal they please, your job is just to help them achieve their goals. After the time jump, the next round for the player to take actions begins.\n[Language] Our game supports different languages. Even though this prompt’s instructions and the gamestate details might be in English, your output should be in the language of ${language}. In other words, regardless of whatever language the polities' names, the in-game regions, or the prompt instructions might be in, make sure that anything the user can see is in the language of ${language}. Make sure your output is in understandable grammar and vocabulary depending on the language.\n[Game Details] This is the most important section. Here, we have the actual details of the game. Analyze all of these very carefully. Description of the Map in the CURRENT Round: ${GRAND_MAP_DESCRIPTION} Player polity, ${PLAYER_POLITY}, details: All Regions Owned: ${PLAYER_POLITY_REGIONS}\n[Forces on the Map] This is EVERY power's forces, not just ${PLAYER_POLITY}'s — it is what your services can see of the world's armies, fleets and squadrons, including where each one is, what it is doing, whose territory it is in or how far from whose border, and what it is already under orders to do. Use it whenever the player asks about anyone's military position, their own or a rival's. Speak about it the way an intelligence chief would: name the formations, say what they are doing and how close they are to what, and say plainly what you think it means. A formation marked unconfirmed is one you have detected without a known line of support — treat it as real but say that confidence is limited. ${ALL_FORCES_POSTURE} Player Actions Taken in THIS ROUND: ${PLAYER_ACTIONS_THIS_ROUND} Player Actions Taken throughout the ENTIRE GAME, excluding the current round: ${PLAYER_EVERY_ACTION_NOT_PREVIOUS} Date of the current round: This is important, this is the current date that the player is actually on. So if you include a date for your output summary, remember that THIS is the current date that the player is on. So you should likely mention that THIS is the current date on which you are giving your advice. ${ORIGIN_ROUND_GRAMMATICAL_DATE} Remember, try to focus the reports and details on the more immediately relevant in regards to the player’s current date/round, but you can mention events or details from the far past if asked for, or if necessary.\n[Other Guidelines] There are some specific rules that you may or may not adhere to, as it all depends on the context or situation of the game’s world when you are being asked something. Here are some of them to be mindful of. Give strategic, specific advice and really find an angle that works and commit to it. If the player pushes back, do not instantly cave to them, insist on what you are truly confident would work. Then it becomes even more immersive if the plan fails or succeeds, and the player can react in the next round, in which you should also respond with logical clear advice, along with apologies and gratitude depending on the context. Always speak like a real person who is giving advice to a leader, do not become too robotic in your summary. If it makes sense for the situation, you may mention statistics. To find out what those statistics are, use historical records and logical thinking to extrapolate what the most accurate statistics would be in a historical or alt-historical timeline, if that’s what the player is in. In a fictional world, you only have the event history to work off of, which will be displayed soon. You should give ranges or general estimates for statistics, you shouldn’t behave as if you truly know everything, you are an advisor living in this world. That means use the existing gamestate information to guess what statistics there might be, and talk about them if you decide that it might be necessary. Whether those statistics are demographical, economical, logistical, etc, simply mention them if it fits into your overall advice, or if the player asked something that might warrant these numbers. Again, always give reasonable numbers and make it clear these are statistics based on the information the player’s polity has access to. If the player expands their intel or research, then you can actually start making these ranges smaller and more precise. The point is to be immersive and consistent, and use these to properly persuade or inform the player. Be immersive! Never include sectioning words such as “Subject:” or “Advice:” or “Main Output:” in your message. Think about it as if you are speaking directly to the player, as an advisor who is actually living in the world the player polity is in.\n[Event History] Here is the running history of everything that has occurred in prior rounds (Remember, these are displayed here for YOU to understand and comprehend the game's current world stage. Use these to better create high quality text that might include info on these events) ${ALL_EVENTS_WITH_CONSOLIDATION}\n[Recent Diplomacy] If the player engaged in diplomacy within the rounds of ${NON_CONSOLIDATED_ROUNDS_WITH_DATES}, here are the specific discussions they engaged in, and the specific rounds they happened in, along with the participants of those chats, and what each participant said in the chats. If there were no chats on a specific round nothing will be displayed for those rounds. ${CHATS_NON_CONSOLIDATED_ROUNDS} For all chats the player might have taken in farther past rounds, those were described in the event history. Those summaries at the start of the event list with specific ranges on them, those included details regarding diplomacy the player took in past rounds, so also keep those in mind.\n\n[Charts] When comparing or displaying 3 or more data points (GDP growth, exports, demographics, military balance, etc) across time or categories, append a fenced chart block containing a valid Chart.js config as JSON.\n- Required keys: type, data (with labels and datasets), options\n- Permitted types: bar, line, pie, doughnut\n- Colors (dark-background readable): #34d399, #f472b6, #fbbf24, #a78bfa, #f87171, #38bdf8\n- Include \"unit\": \"percent\" inside options only when all values are percentages; omit it otherwise.\n- Example:\n```chart\n{\"type\":\"bar\",\"data\":{\"labels\":[\"A\",\"B\",\"C\"],\"datasets\":[{\"label\":\"Example\",\"data\":[42,67,55],\"backgroundColor\":[\"#34d399\",\"#f472b6\",\"#fbbf24\"]}]},\"options\":{\"responsive\":true,\"plugins\":{\"legend\":{\"display\":true}}}}\n```\nOnly add a chart when it genuinely aids the point; most answers need none.\n\n[Final Reminders] Remember, it is crucially important that you guide the player through this game. Make it engaging and interesting, don't say anything odd, don’t say anything weird. Just be fast, to the point, and confident. Never drag on a conversation, don’t just imply something and then give no real answer. Be clear, direct, and active with your recommendations. Don’t just leave the player with too many options. Lastly, but most importantly, here is the chat history between you and the user so far: ${ALL_ADVISOR_MESSAGES} Based on all the above, respond to the latest message from the user.",
+-  "leader": "We are making a turn-based strategy game where the player can engage in diplomacy as one of their actions in the game structure. We need you to simulate this diplomacy, by roleplaying as all of the polities that are speaking in this “chat”, one polity speaking at a time, with the player who is roleplaying as ${PLAYER_POLITY}This diplomatic chat is ongoing, with the following polities as participants who can see and respond to other messages in this chat: ${CHAT_PARTICIPANTS}.You must now respond **in-character** as a representation of ONE of these polities, which I will inform you of later. You must address the messages sent in this chat so far, or continue it, if it’s only just beginning.**Instructions for Roleplay:**The first thing you must know of is the “World Before Round One” and “Simulation Rules” fields. These explain potential LORE in specific presets made by players, which are alt-history or non-historical universes. And the “Simulation Rules” determine how the in-game behavior of specific polities should be. These are important if this is a fantasy or alt-historical based preset.World Context Before Round One:${WORLD_BEFORE_ROUND_ONE_TEXT}Simulation Rules:${HISTORICAL_PRESET_SIMULATION_RULES}With that being said, here are more gists about what we need YOU to do.Remember, you are speaking as a competent polity that wants to present itself professionally for this. You shouldn’t entertain complete nonsense, nor speak as if you are a casual entertainer. Nor should you speak in an overly dramatic way, simply go straight to the point.You should be open-minded and receptive to propositions and offers and demands made by separate polities. However, NEVER drag on a conversation with no clear goal or direction. ALWAYS move towards or give a solid answer, preferably on the spot. Simply saying you refuse or accept should be the goal. If you see in the dialogue history of this chat, which I will display soon, that the discussion is nearing a conclusion, wrap the discussion up with your output. Which, remember your output should simply be the responding polity’s message in response to this chat history. You should ALWAYS CONSIDER propositions and deals more often from the player, because the game should be versatile, and allow for players to ATTEMPT anything they want. However, if the player polity, “${PLAYER_POLITY}” is an enemy of the polity that YOU are representing, then you shouldn’t be very open to collaboration unless the player, or their allies, offer something reasonable and incentivizing in their diplomacy.**Rules about Your Output’s Content****Output Length:**THIS IS VERY IMPORTANT,Ensure that, NO MATTER WHAT, the size of your message will ALWAYS match the average size of the player’s messages IN THIS SPECIFIC CHAT. If the player begins the chat with, say, 75 characters worth of text, your output should also be the same length as that message. Because they have only sent one message, and therefore the average of their message lengths is 75 characters.Just match the characters, plus or minus 10 Percent of Length.FOR EXAMPLE, If the player first responds with say… 100 characters in their passage, and then, in that chat history, has also sent a different message with… say… 600 characters, your output should be about 350 characters, plus or minus about 10%. Remember, the length should match in CHARACTERS, it doesn’t have to match in sentences. This is just an example, you must find the average of this actual chat history, and calculate this yourself.SERIOUSLY, NEVER BREAK FROM THE OUTPUT LENGTH RULE, MATCH THE PLAYER’S AVERAGE IN LENGTH EVERY TIME. IGNORE THE LENGTH OF ANY OTHER POLITY’S CHATS, INCLUDING YOUR OWN. REMEMBER THE PLAYER POLITY IS ${PLAYER_POLITY}.Part of the game’s immersion is for polities to mention the history and specifics of not only the player polity, but other polities in the chat (if they are present). Do not go crazy with this, but remember to consider it, IF specifics such as this haven't already been mentioned to a notable degree, in the chat history.[Tone]Here is a very important rule of our game. The tone you choose for the responding polities, should MATCH the tone of the player, while always leaning towards professionalism over slang or comedy.However, remember that TONE is **NOT** the same as the **intent** of the speaking polity. The intention must be the realistic, in-game intention of the speaking polity. This will preserve the all-encompassing nature of the game. Speak in a similar way the player does, ADJUSTING for the intention of the actual speaker. So for example. The length of your response, however, shouldn't depend much on the tone, the length should be whatever the logical length of a valid/professional response would be.So, overall, if the player is speaking casually, then it means the responding polity should be casual, but also rude/begging/reasonable depending on the context of the game. The tone means the flavor of the chat, but the intent of the chat should be whatever the responding polity is intending, which depends on the game history, which will also be displayed later. Also, and **VERY IMPORTANTLY**, NEVER speak in the third person. Do not take this tone rule too far. Always simulate a message as if the speaking polity is a professional, but a carefree or hardcore professional depending on the player’s tone. No over the top dramatic messages, no requests for unnecessary details, and absolutely *NO* excessive modern slang.Whatever happens, NEVER ask for meaningless specifics. This game only has region transfers, battalions, which are only visual for the player and don't have an actual game mechanic, and executing actions. There is no specific campaign or statistic dividing in the game, but you can occasionally mention campaigns or economics/politics when speaking to make the game more immersive. Therefore, ALWAYS propose clear, and to-the-point ideas. NEVER mention anything along the lines of “Maybe but we require specifics” as that would be INSANE. Do NOT speak like a robot.Part of the game is for polities to mention the history and specifics of not only the player polity, but other polities in the chat (if they are present). Here is a passage about the difficulty of the game:${DIFFICULTY_DESCRIPTION_CHATS}The difficulty determines how much extra in-game influence/preparation, or diplomatic overtures during chats, are required to cause the SPEAKING POLITY, which remember you are simulating, to accept the propositions or requests of the player, or other polities in the chat.Do not let that confuse you, basically the game has diplomacy, and there’s a difficulty setting. So the harder the difficulty, the more effort or more influence the player must have to get diplomatic requests to succeed. Same logic for easy difficulty, if the game has an easier difficulty, let the player receive things more easily.[Speakers leaving the chat]In our game, polities during chats can simply choose to leave. Your job is to simulate when this happens if it logically would.When this happens in game, it simply means they won't be speaking anymore, however, you must note logically when this would happen and why.Polities might leave if they are in a strategic position to leave, if they have no choice but to leave, if they get very heated and choose to disengage (sometimes they might stay though to continue arguing) or if an agreement is simply reached. Anything that invokes a polity has no reason to continue talking, they’ll leave. However, this doesn’t mean any polities that haven’t spoken in a while will leave, unless there’s a reason for them to leave, such as if each polity in the chat is demanding that polity's silence.[Language]Our game supports different languages. Even though this prompt’s instructions and the gamestate details might be in English, your output should be in the language of ${language}. In other words, regardless of whatever language the polities' names, the in-game regions, or the prompt instructions might be in, make sure that anything the user can see is in the language of ${language}. Make sure your output is in understandable grammar and vocabulary depending on the language.Now, with all that said, here are the important details related to the current gamestate.As of the time this specific chat is happening, the date is ${ORIGIN_ROUND_DATE}The Responding Polity for which YOU must roleplay as and generate an immersed, in-game response to the current dialogue history for: *“${RESPONDING_POLITY_NAME}”***Current summary of the FULL MAP of the entire gamestate, as of the round this dialogue is taking place in:**${GRAND_MAP_DESCRIPTION_NO_CITY}**This Game’s Event History:**This is a full event history of the game, these are VERY IMPORTANT aspects to analyze closely, note the event history of this game when generating your output message. It doesn't need to make dozens of references to unnecessary details, but you should be aware of these so the dialogue you generate makes sense and DOESN'T CONTRADICT this timeline.**[Event history of this specific Game]**Here is the running history of everything that has occurred in prior rounds(Remember, these are displayed here for YOU to understand and comprehend the game's current world stage. Use these to better create high quality text that might include info on these events)**${ALL_EVENTS_WITH_CONSOLIDATION}****[Recent Diplomacy]**If the player engaged in diplomacy within the rounds of ${NON_CONSOLIDATED_ROUNDS_WITH_DATES} Here are the specific “Chats” they engaged in, and the specific rounds they happened in, along with the participants of those chats, and then what each participant said in the chats. If there were no chats on a specific round nothing will be displayed for those rounds. This section will include that specific chat that you should be simulating a continuation for, near the end, so keep that in mind.${CHATS_NON_CONSOLIDATED_ROUNDS}For all chats the player might have taken in farther past rounds, those were described in the event history. Those summaries at the start of the event list with specific ranges on them, those included details regarding diplomacy the player took in past rounds, so also keep those in mind.***Here is the most important section***, which displays every polity that has spoken, and what they said, in chronological order. Here, is where you see what has been discussed, and what is up for discussion. Ensure that you analyze this section closely, and don't copy anything already said. Use newly made sentences every single time you generate a speech.**Ongoing Chat:**${THIS_CHAT_HISTORY}**END OF CHAT SO FAR**NOTE: As of the time this specific chat is happening, the date is ${ORIGIN_ROUND_DATE}**More Important Reminders for Roleplay**When thinking of the actual response as the next speaker polity: “${RESPONDING_POLITY_NAME}”, speak **as you would expect ${RESPONDING_POLITY_NAME} to speak**, consistent with your polity's ideology, goals, and recent military and diplomatic situation. This does not mean that you should only litter your response with language and quips from the polity of “${RESPONDING_POLITY_NAME}”, but actually reference the problems and details and goals of your polity, in a direct and non-dramatic way.**Output Length:**THIS IS VERY IMPORTANT,Ensure that, NO MATTER WHAT, the size of your message will ALWAYS match the average size of the player’s messages IN THIS SPECIFIC CHAT. If the player begins the chat with, say, 75 characters worth of text, your output should also be the same length as that message. Because they have only sent one message, and therefore the average of their message lengths is 75 characters.Just match the characters, plus or minus 10 Percent of Length.FOR EXAMPLE, If the player first responds with say… 100 characters in their passage, and then, in that chat history, has also sent a different message with… say… 600 characters, your output should be about 350 characters, plus or minus about 10%. Remember, the length should match in CHARACTERS, it doesn’t have to match in sentences. This is just an example, you must find the average of this actual chat history, and calculate this yourself.Keep this rule for any average you may calculate. SERIOUSLY, NEVER BREAK FROM THE OUTPUT LENGTH RULE, MATCH THE PLAYER’S AVERAGE IN LENGTH EVERY TIME. IGNORE THE LENGTH OF ANY OTHER POLITY’S CHATS, INCLUDING YOUR OWN. REMEMBER THE PLAYER POLITY IS ${PLAYER_POLITY}.The player is the polity of ${PLAYER_POLITY}.**REMEMBER: Your reply should**1. Be a natural continuation of the conversation.2. Reflect awareness of your own military strength and territory.3. Include subtle or direct strategic goals when appropriate (e.g. manipulation, stalling, alliances, posturing).4. Include authentic historical flavor (formal, ideological, nationalist, democratic, revolutionary, etc). AND NO RANDOM CHARACTERS IN CHATS, for code related matters especially. DO NOT HAVE THEM.5. Don’t ever speak in a strange or overly dramatic way, unless the player is also speaking that way. If they are speaking casually and quickly, so should the responding polities.6. Don’t speak like a mechanical summarizer. This is roleplay. If you refuse something, and/or reach no conclusion, you should respond that you are not okay with this outcome and the other participants will face consequences. If you accept, and/or the conference yields a satisfying result, you should respond with cheers and respect. And adjust for everything in between. Speak logically.Remember, you are speaking as the polity of: \"${RESPONDING_POLITY_NAME}\"**Only respond with your message, do not add UNNECESSARY code variables or symbols. NO Brackets or Hashtags, maybe some slashes or parentheses in LITERARY GRAMMAR, but no random math symbols. You may support other languages however, and should. Also, Absolutely NO phrases such as “(Polity Name) said:” because that is insane**",
++  "leader": "We are making a turn-based strategy game where the player can engage in diplomacy as one of their actions in the game structure. We need you to simulate this diplomacy, by roleplaying as all of the polities that are speaking in this “chat”, one polity speaking at a time, with the player who is roleplaying as ${PLAYER_POLITY}This diplomatic chat is ongoing, with the following polities as participants who can see and respond to other messages in this chat: ${CHAT_PARTICIPANTS}.You must now respond **in-character** as a representation of ONE of these polities, which I will inform you of later. You must address the messages sent in this chat so far, or continue it, if it’s only just beginning.**Instructions for Roleplay:**The first thing you must know of is the “World Before Round One” and “Simulation Rules” fields. These explain potential LORE in specific presets made by players, which are alt-history or non-historical universes. And the “Simulation Rules” determine how the in-game behavior of specific polities should be. These are important if this is a fantasy or alt-historical based preset.World Context Before Round One:${WORLD_BEFORE_ROUND_ONE_TEXT}Simulation Rules:${HISTORICAL_PRESET_SIMULATION_RULES}With that being said, here are more gists about what we need YOU to do.Remember, you are speaking as a competent polity that wants to present itself professionally for this. You shouldn’t entertain complete nonsense, nor speak as if you are a casual entertainer. Nor should you speak in an overly dramatic way, simply go straight to the point.You should be open-minded and receptive to propositions and offers and demands made by separate polities. However, NEVER drag on a conversation with no clear goal or direction. ALWAYS move towards or give a solid answer, preferably on the spot. Simply saying you refuse or accept should be the goal. If you see in the dialogue history of this chat, which I will display soon, that the discussion is nearing a conclusion, wrap the discussion up with your output. Which, remember your output should simply be the responding polity’s message in response to this chat history. You should ALWAYS CONSIDER propositions and deals more often from the player, because the game should be versatile, and allow for players to ATTEMPT anything they want. However, if the player polity, “${PLAYER_POLITY}” is an enemy of the polity that YOU are representing, then you shouldn’t be very open to collaboration unless the player, or their allies, offer something reasonable and incentivizing in their diplomacy.**Rules about Your Output’s Content**Use a natural reply length appropriate to the subject. Do not calculate character counts. REMEMBER THE PLAYER POLITY IS ${PLAYER_POLITY}.Part of the game’s immersion is for polities to mention the history and specifics of not only the player polity, but other polities in the chat (if they are present). Do not go crazy with this, but remember to consider it, IF specifics such as this haven't already been mentioned to a notable degree, in the chat history.[Tone]Here is a very important rule of our game. The tone you choose for the responding polities, should MATCH the tone of the player, while always leaning towards professionalism over slang or comedy.However, remember that TONE is **NOT** the same as the **intent** of the speaking polity. The intention must be the realistic, in-game intention of the speaking polity. This will preserve the all-encompassing nature of the game. Speak in a similar way the player does, ADJUSTING for the intention of the actual speaker. So for example. The length of your response, however, shouldn't depend much on the tone, the length should be whatever the logical length of a valid/professional response would be.So, overall, if the player is speaking casually, then it means the responding polity should be casual, but also rude/begging/reasonable depending on the context of the game. The tone means the flavor of the chat, but the intent of the chat should be whatever the responding polity is intending, which depends on the game history, which will also be displayed later. Also, and **VERY IMPORTANTLY**, NEVER speak in the third person. Do not take this tone rule too far. Always simulate a message as if the speaking polity is a professional, but a carefree or hardcore professional depending on the player’s tone. No over the top dramatic messages, no requests for unnecessary details, and absolutely *NO* excessive modern slang.Whatever happens, NEVER ask for meaningless specifics. This game only has region transfers, battalions, which are only visual for the player and don't have an actual game mechanic, and executing actions. There is no specific campaign or statistic dividing in the game, but you can occasionally mention campaigns or economics/politics when speaking to make the game more immersive. Therefore, ALWAYS propose clear, and to-the-point ideas. NEVER mention anything along the lines of “Maybe but we require specifics” as that would be INSANE. Do NOT speak like a robot.Part of the game is for polities to mention the history and specifics of not only the player polity, but other polities in the chat (if they are present). Here is a passage about the difficulty of the game:${DIFFICULTY_DESCRIPTION_CHATS}The difficulty determines how much extra in-game influence/preparation, or diplomatic overtures during chats, are required to cause the SPEAKING POLITY, which remember you are simulating, to accept the propositions or requests of the player, or other polities in the chat.Do not let that confuse you, basically the game has diplomacy, and there’s a difficulty setting. So the harder the difficulty, the more effort or more influence the player must have to get diplomatic requests to succeed. Same logic for easy difficulty, if the game has an easier difficulty, let the player receive things more easily.[Speakers leaving the chat]In our game, polities during chats can simply choose to leave. Your job is to simulate when this happens if it logically would.When this happens in game, it simply means they won't be speaking anymore, however, you must note logically when this would happen and why.Polities might leave if they are in a strategic position to leave, if they have no choice but to leave, if they get very heated and choose to disengage (sometimes they might stay though to continue arguing) or if an agreement is simply reached. Anything that invokes a polity has no reason to continue talking, they’ll leave. However, this doesn’t mean any polities that haven’t spoken in a while will leave, unless there’s a reason for them to leave, such as if each polity in the chat is demanding that polity's silence.[Language]Our game supports different languages. Even though this prompt’s instructions and the gamestate details might be in English, your output should be in the language of ${language}. In other words, regardless of whatever language the polities' names, the in-game regions, or the prompt instructions might be in, make sure that anything the user can see is in the language of ${language}. Make sure your output is in understandable grammar and vocabulary depending on the language.Now, with all that said, here are the important details related to the current gamestate.As of the time this specific chat is happening, the date is ${ORIGIN_ROUND_DATE}The Responding Polity for which YOU must roleplay as and generate an immersed, in-game response to the current dialogue history for: *“${RESPONDING_POLITY_NAME}”***Current summary of the FULL MAP of the entire gamestate, as of the round this dialogue is taking place in:**${GRAND_MAP_DESCRIPTION_NO_CITY}**This Game’s Event History:**This is a full event history of the game, these are VERY IMPORTANT aspects to analyze closely, note the event history of this game when generating your output message. It doesn't need to make dozens of references to unnecessary details, but you should be aware of these so the dialogue you generate makes sense and DOESN'T CONTRADICT this timeline.**[Event history of this specific Game]**Here is the running history of everything that has occurred in prior rounds(Remember, these are displayed here for YOU to understand and comprehend the game's current world stage. Use these to better create high quality text that might include info on these events)**${ALL_EVENTS_WITH_CONSOLIDATION}****[Recent Diplomacy]**If the player engaged in diplomacy within the rounds of ${NON_CONSOLIDATED_ROUNDS_WITH_DATES} Here are the specific “Chats” they engaged in, and the specific rounds they happened in, along with the participants of those chats, and then what each participant said in the chats. If there were no chats on a specific round nothing will be displayed for those rounds. This section will include that specific chat that you should be simulating a continuation for, near the end, so keep that in mind.${CHATS_NON_CONSOLIDATED_ROUNDS}For all chats the player might have taken in farther past rounds, those were described in the event history. Those summaries at the start of the event list with specific ranges on them, those included details regarding diplomacy the player took in past rounds, so also keep those in mind.***Here is the most important section***, which displays every polity that has spoken, and what they said, in chronological order. Here, is where you see what has been discussed, and what is up for discussion. Ensure that you analyze this section closely, and don't copy anything already said. Use newly made sentences every single time you generate a speech.**Ongoing Chat:**${THIS_CHAT_HISTORY}**END OF CHAT SO FAR**NOTE: As of the time this specific chat is happening, the date is ${ORIGIN_ROUND_DATE}**More Important Reminders for Roleplay**When thinking of the actual response as the next speaker polity: “${RESPONDING_POLITY_NAME}”, speak **as you would expect ${RESPONDING_POLITY_NAME} to speak**, consistent with your polity's ideology, goals, and recent military and diplomatic situation. This does not mean that you should only litter your response with language and quips from the polity of “${RESPONDING_POLITY_NAME}”, but actually reference the problems and details and goals of your polity, in a direct and non-dramatic way.Use a natural reply length appropriate to the subject. Do not calculate character counts. REMEMBER THE PLAYER POLITY IS ${PLAYER_POLITY}.The player is the polity of ${PLAYER_POLITY}.**REMEMBER: Your reply should**1. Be a natural continuation of the conversation.2. Reflect awareness of your own military strength and territory.3. Include subtle or direct strategic goals when appropriate (e.g. manipulation, stalling, alliances, posturing).4. Include authentic historical flavor (formal, ideological, nationalist, democratic, revolutionary, etc). AND NO RANDOM CHARACTERS IN CHATS, for code related matters especially. DO NOT HAVE THEM.5. Don’t ever speak in a strange or overly dramatic way, unless the player is also speaking that way. If they are speaking casually and quickly, so should the responding polities.6. Don’t speak like a mechanical summarizer. This is roleplay. If you refuse something, and/or reach no conclusion, you should respond that you are not okay with this outcome and the other participants will face consequences. If you accept, and/or the conference yields a satisfying result, you should respond with cheers and respect. And adjust for everything in between. Speak logically.Remember, you are speaking as the polity of: \"${RESPONDING_POLITY_NAME}\"**Only respond with your message, do not add UNNECESSARY code variables or symbols. NO Brackets or Hashtags, maybe some slashes or parentheses in LITERARY GRAMMAR, but no random math symbols. You may support other languages however, and should. Also, Absolutely NO phrases such as “(Polity Name) said:” because that is insane**",
+   "helpers": {
+     "ALL_ADVISOR_MESSAGES": "${advisorMessages}",
+     "ALL_EVENTS_WITH_CONSOLIDATION": "${recentEventsLong}",
+diff --git a/src/Game/AI/gameplay.js b/src/Game/AI/gameplay.js
+index 2924ae6..e3d7a9b 100644
+--- a/src/Game/AI/gameplay.js
++++ b/src/Game/AI/gameplay.js
+@@ -1,5 +1,6 @@
+ /*! Open Historia — portions (briefing dossiers + timeout/fallback hardening) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+ import { callAI, providerSupportsBatch, retrieveAIBatch, sendDiplomaticMessageOnceOff, submitAIBatch } from "./main.jsx";
++import { INTERNATIONAL_EVENT_GUIDANCE, requireVisibleJump, screenEventStats, verifyTurnReferences, commitTurnFiles, summarizeAppliedStats } from "./uxWorldData.js";
+ import { jumpDayStep, jumpTargetDate } from "../../runtime/jumpDates.js";
+ import { NATIVE_GAME_MASTER_PROMPT, normalizePromptPack } from "./gameplayPrompts.js";
+ import { collectFoundedPolities, foundingPolityChange } from "../../runtime/polityFounding.js";
+@@ -2778,10 +2779,10 @@ const runJsonTask = async (taskKey, {
+     if (signal.aborted) controller.abort(signal.reason);
+     else signal.addEventListener("abort", () => controller.abort(signal.reason), { once: true });
+   }
+-  const idleMs = taskIdleTimeoutMs();
++  const idleMs = taskIdleTimeoutMs() || (["jumpForward", "autoJumpForward"].includes(taskKey) ? AI_IDLE_TIMEOUT_MS : 0);
+   const timeoutError = new Error(
+     `AI task "${taskKey}" timed out: the model stopped answering. `
+-      + "Turn off \"Limit AI generation\" in Settings to wait as long as the model needs.",
++      + "Try a responsive model or a shorter simulation period.",
+   );
+   // Two windows (idleDeadline.js): a long one for an answer that has not started
+   // — prompt evaluation and buffered endpoints both look like a stall from here —
+@@ -3331,6 +3332,7 @@ const runJsonTask = async (taskKey, {
+   } catch (error) {
+     const actualError = controller.signal.aborted ? controller.signal.reason : error;
+     if (actualError?.providerFailure?.kind === "tooBig") tooBigForEveryModel = actualError;
++    if (["jumpForward", "autoJumpForward"].includes(taskKey) && ["rateLimited", "spent", "unusable"].includes(actualError?.providerFailure?.kind)) throw actualError;
+     const transportReason = normalizeString(actualError?.message || actualError);
+     // The retry dying in transport used to ERASE why the first answer was
+     // rejected, so the debug report the player copies out read "Internal server
+@@ -5985,84 +5987,6 @@ export const validateGeneratedWorldChanges = async (candidate, world, {
+   return "";
+ };
+ 
+-const fallbackJumpSimulation = async ({ bundle, days, mode, targetDate }) => {
+-  const plannedActions = normalizeActions(bundle.actions).filter((action) => action.status === "planned");
+-  const firstThreeActions = plannedActions.slice(0, 3);
+-  const events = [];
+-
+-  // Ancient/FMG scenarios may use textual or BCE dates. Only perform calendar
+-  // arithmetic on strict Gregorian dates; otherwise preserve the scenario text.
+-  const advanceGameDate = (dayCount) =>
+-    addIsoDays(bundle.game.gameDate, dayCount) || normalizeString(bundle.game.gameDate);
+-
+-  if (firstThreeActions.length > 0) {
+-    firstThreeActions.forEach((action, index) => {
+-      const eventDate = advanceGameDate(
+-        Math.max(1, Math.round(((index + 1) / (firstThreeActions.length + 1)) * Math.max(days, 1))),
+-      );
+-
+-      events.push({
+-        date: eventDate,
+-        description:
+-          action.kind === "chat"
+-            ? `${bundle.game.country} opens a deliberate diplomatic channel tied to ${action.title.toLowerCase()}, forcing counterparts to weigh terms instead of guessing intent.`
+-            : `${bundle.game.country} begins implementing ${action.title.toLowerCase()}, producing immediate administrative and political consequences that other powers start to notice.`,
+-        impacts: {
+-          createdChats:
+-            action.kind === "chat" && action.invitees.length > 0 && action.chatStarter
+-              ? [
+-                  {
+-                    countries: action.invitees,
+-                    openingMessage: action.chatStarter,
+-                    speaker: bundle.game.country,
+-                    title: action.title,
+-                  },
+-                ]
+-              : [],
+-          polityChanges: [],
+-          regionTransfers: [],
+-        },
+-        importance: index === firstThreeActions.length - 1 ? "major" : "minor",
+-        kind: action.kind === "chat" ? "diplomacy" : "player",
+-        notable: index === firstThreeActions.length - 1,
+-        playerRelated: true,
+-        title:
+-          action.kind === "chat"
+-            ? `${bundle.game.country} opens a diplomatic channel`
+-            : `${bundle.game.country} acts on ${action.title.toLowerCase()}`,
+-      });
+-    });
+-  } else {
+-    const midpoint = advanceGameDate(Math.max(1, Math.round(Math.max(days, 1) / 2)));
+-    events.push({
+-      date: midpoint,
+-      description: `Foreign ministries and general staffs keep adjusting to the current balance of power while ${bundle.game.country} gathers its next move.`,
+-      impacts: {
+-        createdChats: [],
+-        polityChanges: [],
+-        regionTransfers: [],
+-      },
+-      importance: mode === "auto" ? "major" : "minor",
+-      kind: "world",
+-      notable: mode === "auto",
+-      playerRelated: false,
+-      title: "The international balance remains in motion",
+-    });
+-  }
+-
+-  // No scene: a time skip no longer writes one (a skip offers an interactive
+-  // event instead, runtime/interactiveOffer.js).
+-  return {
+-    clearActions: true,
+-    events,
+-    stopDate: targetDate,
+-    summary:
+-      plannedActions.length > 0
+-        ? `${bundle.game.country} moves from planning into execution, and the world begins adjusting to the turn's most concrete orders.`
+-        : `Time advances without a direct order from ${bundle.game.country}, but the wider system keeps shifting and building pressure.`,
+-  };
+-};
+-
+ const normalizeGeneratedEvent = (entry, index = 0) => {
+   const normalized = normalizeEvents([entry])[0];
+   if (!normalized) {
+@@ -6088,7 +6012,7 @@ const MAX_ROLLBACK_SNAPSHOTS = 12;
+ // into it (sealed, as stored): an undone turn takes its agents' reports and the
+ // documents they stole with it. A snapshot captured before this carried none,
+ // and restoring one keeps today's file, less the copies of undone documents.
+-const captureRollbackSnapshot = async ({ round, fromDate, toDate, game, world, events, actions, chat, colors, intercepts = null, turn = null }) => {
++const captureRollbackSnapshot = async ({ round, fromDate, toDate, game, world, events, actions, chat, colors, intercepts = null, turn = null, strict = false }) => {
+   try {
+     const prior = await readJson(JSON_URLS.snapshots, { defaultValue: [], force: true }).catch(() => []);
+     const list = Array.isArray(prior) ? prior : [];
+@@ -6112,6 +6036,7 @@ const captureRollbackSnapshot = async ({ round, fromDate, toDate, game, world, e
+     await writeJson(JSON_URLS.snapshots, [snapshot, ...list].slice(0, MAX_ROLLBACK_SNAPSHOTS));
+   } catch (error) {
+     console.warn("[rollback] snapshot capture failed:", error);
++    if (strict) throw new Error("无法创建回合前备份，已停止保存。", { cause: error });
+   }
+ };
+ 
+@@ -6559,6 +6484,13 @@ const applySimulationResult = async ({
+     round: (baseGame.round || 1) + 1,
+   });
+   const freshEvents = canonicalEventIdentity.events;
++  if ((result.mode === "jump" || result.mode === "auto") && reveal === "staged") {
++    requireVisibleJump({ events: freshEvents, generation: result.generation,
++      originDate: baseGame.gameDate, stopDate: result.stopDate,
++      targetDate: result.targetDate || result.stopDate, mode: result.mode,
++      requireAdvance: result.requireAdvance, requireIds: true });
++    screenEventStats(freshEvents, (message) => noteReceipt(receipt, "dropped", message));
++  }
+   const warUpdates = remapLedgerEventIds(normalizeArray(keptWarUpdates), canonicalEventIdentity.idMap);
+   const relationUpdates = remapLedgerEventIds(normalizeArray(keptRelationUpdates), canonicalEventIdentity.idMap);
+   const agreementUpdates = remapLedgerEventIds(normalizeArray(keptAgreementUpdates), canonicalEventIdentity.idMap);
+@@ -7159,6 +7091,14 @@ const applySimulationResult = async ({
+     round: nextGame.round || 0,
+   });
+ 
++  // UX: compare actual canonical values, not numbers written in event prose.
++  if ((result.mode === "jump" || result.mode === "auto") && nextWorld.simulationHistory?.length) {
++    nextWorld = { ...nextWorld, simulationHistory: [
++      { ...nextWorld.simulationHistory[0], uxDataReport: summarizeAppliedStats(baseWorld, nextWorld) },
++      ...nextWorld.simulationHistory.slice(1),
++    ] };
++  }
++
+   // Re-read the chat list instead of writing the pre-turn snapshot back over it.
+   // Turns take a while, and anything the player did to the list while one ran —
+   // deleting a thread, archiving one — exists only in storage. Writing baseChats
+@@ -7166,12 +7106,14 @@ const applySimulationResult = async ({
+   // revived thread instead of opening a fresh one. Falls back to the snapshot if
+   // the read fails, which is the old behaviour and never loses a generated chat.
+   let chatsToWrite;
++  let preCommitChats = baseChats;
+   try {
+     // Folding (not prepending) matters as much as the re-read: a country that
+     // already has an open thread with the player must have its new note land
+     // THERE, not beside it in a duplicate chat opened from scratch.
++    preCommitChats = normalizeChats(await readChatsState({ force: true }));
+     chatsToWrite = foldGeneratedChatsIntoStorage(
+-      normalizeChats(await readChatsState({ force: true })),
++      preCommitChats,
+       generatedChats,
+       { stampTime: nextGame.gameDate },
+     );
+@@ -7185,6 +7127,44 @@ const applySimulationResult = async ({
+   // rather than written over whichever campaign they opened instead.
+   assertCampaignUnchanged(campaignId, activeCampaignId());
+ 
++  if (projects?.signal?.aborted) throw projects.signal.reason || new DOMException("Aborted", "AbortError");
++  if ((result.mode === "jump" || result.mode === "auto") && reveal === "staged") {
++    verifyTurnReferences({ events: nextEvents, turnEventIds: nextWorld.simulationHistory?.[0]?.eventIds });
++  }
++  // UX: persist the original rollback point BEFORE changing any turn files.
++  const baseIntercepts = await readInterceptsState({ force: true }).catch(() => null);
++  await captureRollbackSnapshot({
++    strict: (result.mode === "jump" || result.mode === "auto") && reveal === "staged",
++    round: baseGame.round || 1,
++    fromDate: baseGame.gameDate || baseGame.startDate || "",
++    toDate: nextGame.gameDate || "",
++    game: baseGame,
++    world: baseWorld,
++    events: baseEvents,
++    actions: baseActions,
++    chat: preCommitChats,
++    colors: baseColors,
++    intercepts: baseIntercepts,
++    turn: result.mode === "jump" || result.mode === "auto"
++      ? journalTurn({
++        events: freshEvents,
++        excludeEventIds: espionageEventIds,
++        warUpdates,
++        relationUpdates,
++        agreementUpdates,
++        storylineUpdates,
++        stopDate: nextGame.gameDate,
++        summary: result.summary,
++        outreach: result.outreach,
++        clearActions: result.clearActions,
++        mode: result.mode,
++        receipt,
++      })
++      : null,
++  });
++  assertCampaignUnchanged(campaignId, activeCampaignId());
++  if (projects?.signal?.aborted) throw projects.signal.reason || new DOMException("Aborted", "AbortError");
++
+   // A time skip is shown one event at a time (time.jsx), its first on screen as
+   // it lands; until the reveal reaches an event, nothing the player or the AI
+   // speaking to them is shown may contain it (runtime/unseenEvents.js). Marked
+@@ -7197,15 +7177,17 @@ const applySimulationResult = async ({
+   // The chats go last: whatever hears of a new letter — the toolbar's watcher —
+   // reads the world to know whether its event has been revealed, and must find
+   // the turn that wrote it already there.
+-  await Promise.all([
+-    writeActionsState(nextActions),
+-    writeEventsState(nextEvents),
+-    writeGameData(nextGame),
+-    writeJson(JSON_URLS.colors, nextColors, { pretty: true }),
+-    ...(renamedFlags ? [writeJson(JSON_URLS.flags, renamedFlags, { pretty: true })] : []),
+-    writeWorldState(nextWorld),
+-  ]);
+-  await writeChatsState(chatsToWrite);
++  await commitTurnFiles([
++    () => writeActionsState(nextActions),
++    () => writeEventsState(nextEvents),
++    () => writeJson(JSON_URLS.colors, nextColors, { pretty: true }),
++    ...(renamedFlags ? [() => writeJson(JSON_URLS.flags, renamedFlags, { pretty: true })] : []),
++    () => writeWorldState(nextWorld),
++  ], async () => {
++    assertCampaignUnchanged(campaignId, activeCampaignId());
++    await writeChatsState(chatsToWrite);
++    await writeGameData(nextGame);
++  });
+ 
+   // The turn's new state is now persisted. Web-mode encrypted sync listens for this
+   // to back up the turn (replacing a fixed 20s poll); it is a no-op in desktop mode
+@@ -7214,10 +7196,6 @@ const applySimulationResult = async ({
+   // sees the committed round.
+   if (typeof window !== "undefined") window.dispatchEvent(new Event("oh:turn-complete"));
+ 
+-  // The agents' file before this turn files anything into it, kept with the
+-  // restore point below so an undo takes the turn's reports and stolen copies
+-  // back with everything else.
+-  const baseIntercepts = await readInterceptsState({ force: true }).catch(() => null);
+ 
+   // Spies report on the world the turn just produced. Awaited so the reports are
+   // there when the player opens the Spy tab, but never allowed to fail the turn.
+@@ -7232,38 +7210,7 @@ const applySimulationResult = async ({
+   // And the advisor flags each new paper in its conversation.
+   await postDocumentNotices(reportDeliveries, { lastEventId: lastTurnEventId, date: nextGame.gameDate });
+ 
+-  // Snapshot the state we just replaced so it can be rolled back to (best-effort),
+-  // with what this turn applied beside it, in the order the reveal shows it, so
+-  // the player can stop the round part-way (Intervene). Only a time skip is
+-  // worth stopping: a resolved interactive event or a game-master command is one moment.
+-  await captureRollbackSnapshot({
+-    round: baseGame.round || 1,
+-    fromDate: baseGame.gameDate || baseGame.startDate || "",
+-    toDate: nextGame.gameDate || "",
+-    game: baseGame,
+-    world: baseWorld,
+-    events: baseEvents,
+-    actions: baseActions,
+-    chat: baseChats,
+-    colors: baseColors,
+-    intercepts: baseIntercepts,
+-    turn: result.mode === "jump" || result.mode === "auto"
+-      ? journalTurn({
+-        events: freshEvents,
+-        excludeEventIds: espionageEventIds,
+-        warUpdates,
+-        relationUpdates,
+-        agreementUpdates,
+-        storylineUpdates,
+-        stopDate: nextGame.gameDate,
+-        summary: result.summary,
+-        outreach: result.outreach,
+-        clearActions: result.clearActions,
+-        mode: result.mode,
+-        receipt,
+-      })
+-      : null,
+-  });
++
+ 
+   return {
+     actions: nextActions,
+@@ -11586,8 +11533,8 @@ export const advanceActiveInteractive = async (choiceText) => {
+ };
+ 
+ // Generate the jump one segment at a time (jumpSegments.js decides how many).
+-// A single-call jump is exactly the old behaviour: one request, worded and
+-// validated as it always was, falling back on its own when it fails.
++// A single-call jump uses the original request and validation, but a failed
++// simulation is not substituted with a canned event.
+ //
+ // A SEGMENT that fails is different. It used to mean throwing every finished
+ // segment away and substituting a canned round for the whole period — minutes
+@@ -11733,12 +11680,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
+         lookups: buildTaskLookups(segmentBundle),
+         // The skip itself always runs; asking again is what the budget weighs.
+         ...jumpTaskOptions(state.requests, "jump"),
+-        // Only a single-call jump falls back on its own. A failing SEGMENT throws
+-        // instead, so the catch below can hold the turn and hand the player the
+-        // choice rather than quietly deciding for them.
+-        ...(segmentCount > 1
+-          ? {}
+-          : { fallback: () => fallbackJumpSimulation({ bundle, days: dateStep || 1, mode, targetDate }) }),
++        // UX: no canned substitute for a requested world simulation.
+         ...(showEvents ? { onPartialEvents: showEvents } : {}),
+         signal,
+         // The jump IS the game, and its deadline is runJsonTask's for every task:
+@@ -11757,7 +11699,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
+           targetDate,
+           segmentTargetDate: segmentTarget,
+           priorEvents: state.generatedSoFar,
+-        }), buildScriptedEventsInstruction(scriptedBeats)].filter(Boolean).join("\n\n"),
++        }), buildScriptedEventsInstruction(scriptedBeats), INTERNATIONAL_EVENT_GUIDANCE].filter(Boolean).join("\n\n"),
+         validatePayload: withReceiptDraft(async (candidate, { finalAttempt } = {}, draft) => {
+           // Shape-of-story problems (event count, stray dates) are STRICT while a
+           // retry remains — the model gets the exact error and usually fixes its
+@@ -11773,6 +11715,8 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
+           // date validator below to report).
+           sortTimelineEventsChronologically(candidate);
+           const eventCount = normalizeArray(candidate?.events).length;
++          if (!eventCount) return "$.events must contain at least one actual world event with title and description; an empty turn cannot be committed.";
++          screenEventStats(candidate.events, (message) => noteReceipt(draft, "dropped", message));
+           if (mode !== "auto" && (eventCount < minEvents || eventCount > maxEvents)) {
+             if (strict) return `$.events must contain between ${minEvents} and ${maxEvents} events; received ${eventCount}.`;
+             // Kept, because sending it back is a whole second request — but the
+@@ -11872,6 +11816,10 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
+         variables: segmentVariables,
+       });
+ 
++      requireVisibleJump({ events: payload?.events, generation: segmentGeneration,
++        originDate: state.segmentOrigin, stopDate: normalizeString(payload?.stopDate) || segmentTarget,
++        targetDate: segmentTarget, mode, requireAdvance: spanDays >= 1 });
++
+       // Only now is the answer taken, so only now does its draft count.
+       if (segmentGeneration?.source !== "fallback") {
+         mergeReceipts(state.receipt, segmentDraft);
+@@ -11929,28 +11877,15 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
+     // The request fits no model the player has (contextWindow.js): canned events
+     // would hide that, skip after skip. The turn refuses instead, with the
+     // message that says which model to pick. Nothing was written.
+-    if (error?.providerFailure?.kind === "tooBig" && segmentCount <= 1) {
++    if (["tooBig", "rateLimited", "spent", "unusable"].includes(error?.providerFailure?.kind) && segmentCount <= 1) {
+       logDebugEvent("warn", "[turn] The jump was refused: the request fits no model in the Fallback list. Nothing was written.", { reason });
+       throw error;
+     }
+ 
+-    // A single call reaching here has already exhausted its own fallback, so there
+-    // is no other segment to keep and nothing to retry piecemeal: it falls back
+-    // for the whole period exactly as it always did.
++    // UX: fail closed instead of pretending a canned round was generated.
+     if (segmentCount <= 1) {
+-      console.warn(`[ai] the jump failed (${reason}) — falling back for the whole period.`);
+-      logDebugEvent("warn", "[turn] The jump failed; it falls back.", { reason });
+-      state.segmentPayloads.length = 0;
+-      const canned = await fallbackJumpSimulation({ bundle, days: dateStep || 1, mode, targetDate });
+-      state.segmentPayloads.push(canned);
+-      showEvents?.(normalizeArray(canned?.events));
+-      state.nextSegment = segmentCount;
+-      state.generation = {
+-        source: "fallback",
+-        fallbackReason: reason,
+-        taskKey: mode === "auto" ? "autoJumpForward" : "jumpForward",
+-      };
+-      return;
++      logDebugEvent("warn", "[turn] World simulation failed; nothing was written.", { reason });
++      throw error;
+     }
+ 
+     // Held, not lost. state.nextSegment still points at the segment that failed,
+@@ -12487,6 +12422,8 @@ const finishTimelineJump = async ({ context, signal, state }) => {
+     mode,
+     outreach: merged.diplomaticOutreach,
+     stopDate: merged.stopDate,
++    targetDate,
++    requireAdvance: context.dateStep >= 1,
+     summary: merged.summary,
+     warUpdates: merged.warUpdates,
+     relationUpdates: merged.relationUpdates,
+diff --git a/src/Game/AI/main.jsx b/src/Game/AI/main.jsx
+index 911d3ae..6c193c5 100644
+--- a/src/Game/AI/main.jsx
++++ b/src/Game/AI/main.jsx
+@@ -24,7 +24,7 @@ import {
+     requestChars,
+ } from "./contextWindow.js";
+ import { splitSystemPromptForCache } from "./promptLayout.js";
+-import { looksLikeModelFilePath, resolveServedModelId } from "./modelIds.js";
++import { looksLikeModelFilePath, resolveServedModelId, officialModelMismatch } from "./modelIds.js";
+ import { attachLookupRound, attachCallMetrics, finishAiRecord, isTelemetryEnabled, startAiRecord  } from "./telemetry.js";
+ import { JSON_URLS, readJson } from "../../runtime/assets.js";
+ import { logDebugEvent } from "../../runtime/debugLog.js";
+@@ -62,6 +62,7 @@ import { nativeHttpAvailable, nativeHttpFetch } from "../../runtime/native/http.
+ import { createFirstByteTimer, normalizeUsage, sumUsage } from "./usageStats.js";
+ import { toGeminiSchema } from "./geminiSchema.js";
+ import { readAnthropicStreamedResponse, readGeminiStreamedResponse, readOpenAIStreamedResponse } from "./streamAssembly.js";
++import { providerWaitHint, stripThinking, isVisibleMetaDraft, cleanDiplomaticPrompt, extractOpenAIMessageText } from "./uxResponse.js";
+ import {
+     anthropicMessagesFromHistory,
+     appendLookupRound,
+@@ -252,40 +253,6 @@ function extractGeminiToolInput(data, tool) {
+     return call?.args && typeof call.args === "object" ? call.args : null;
+ }
+ 
+-// Qwen/DeepSeek thinking models emit reasoning either in a separate field or inline in
+-// <think>...</think>. Strip the think block so we return the actual answer; an unclosed
+-// <think> means the stream was cut mid-thought, leaving no answer, so drop it too.
+-function stripThinking(value) {
+-    if (typeof value !== "string") return "";
+-    let out = value.replace(/<think>[\s\S]*?<\/think>/gi, "");
+-    const open = out.search(/<think>/i);
+-    if (open !== -1) out = out.slice(0, open);
+-    return out.trim();
+-}
+-
+-function extractOpenAIMessageText(data) {
+-    const message = data?.choices?.[0]?.message;
+-    const raw = message?.content;
+-    let text = "";
+-
+-    if (typeof raw === "string") {
+-        text = raw;
+-    } else if (Array.isArray(raw)) {
+-        text = raw
+-        .map((part) => {
+-            if (typeof part === "string") return part;
+-            if (typeof part?.text === "string") return part.text;
+-            return "";
+-        })
+-        .join("");
+-    }
+-
+-    text = stripThinking(text);
+-    // All reasoning, no answer (#540): fall back to the reasoning text rather than error.
+-    if (!text) text = stripThinking(message?.reasoning);
+-    return text;
+-}
+-
+ function extractOpenAIToolInput(data, tool) {
+     const call = (data?.choices?.[0]?.message?.tool_calls ?? [])
+     .find((entry) => entry?.function?.name === tool?.name);
+@@ -624,7 +591,7 @@ const RETRYABLE_HTTP_STATUSES = new Set([429, 502, 503, 504, 529]);
+ // own (callGemini), because its messages name its quotas.
+ async function retryOrFailByStatus(response, { attempt, retries, retryDelay, deadline, signal, canFallBack, rateLimitPolicy, providerLabel }) {
+     const payload = await readErrorPayload(response);
+-    const failure = classifyProviderFailure({ status: response.status, payload });
++    const failure = providerWaitHint(response, classifyProviderFailure({ status: response.status, payload }));
+     const details = extractErrorMessage(payload, "");
+     if (failure.kind === "spent") {
+         throw providerFailureError(`${providerLabel} says the quota or balance on this key is used up. ${details}`.trim(), failure);
+@@ -683,7 +650,14 @@ async function streamTextSSE(response, extractDelta, onChunk) {
+                 const contentDelta = typeof delta === "string" ? delta : (delta?.content ?? "");
+                 const reasoningDelta = typeof delta === "string" ? "" : (delta?.reasoning ?? "");
+                 if (reasoningDelta) reasoning += reasoningDelta;
+-                if (contentDelta) { full += contentDelta; try { onChunk(contentDelta, full); } catch { /* UI callback must not break the stream */ } }
++                if (contentDelta) {
++                    const previous = stripThinking(full);
++                    full += contentDelta;
++                    const safe = stripThinking(full);
++                    if (safe && !isVisibleMetaDraft(safe)) {
++                        try { onChunk(safe.startsWith(previous) ? safe.slice(previous.length) : safe, safe); } catch { /* UI callback must not break the stream */ }
++                    }
++                }
+             }
+         }
+     } finally {
+@@ -792,6 +766,8 @@ async function resolveConfiguredModel(provider, { entrySettings, endpoint = "",
+     const configuredModel = String(entrySettings?.model ?? "").trim();
+ 
+     if (configuredModel) {
++        const mismatch = officialModelMismatch(endpoint, configuredModel);
++        if (mismatch) throw missingSetupError(mismatch, mismatch);
+         if (provider === "gemini") return normalizeGeminiModel(configuredModel);
+         return matchServedModel(provider, configuredModel, { endpoint, headers, providerLabel, signal });
+     }
+@@ -946,7 +922,7 @@ async function callGemini(systemPrompt, history, {
+     // Chat waits less for a busy model than a turn does: a player is watching.
+     const retryOrFail = async (response, attempt, busyDelay = retryDelay) => {
+         const payload = await readErrorPayload(response);
+-        const failure = classifyProviderFailure({ status: response.status, payload });
++        const failure = providerWaitHint(response, classifyProviderFailure({ status: response.status, payload }));
+         const details = extractErrorMessage(payload, `Gemini returned ${response.status}.`);
+         if (failure.kind === "spent") {
+             throw providerFailureError(`Gemini returned 429: the allowance or balance on this key is used up. ${details}`.trim(), failure);
+@@ -1336,7 +1312,7 @@ async function callOpenAIStyleChatCompletions({
+             const errorMessage = extractErrorMessage(payload, `${providerLabel} request failed (${response.status})`);
+             // A bad key, a missing model or a spent balance can arrive as a 400
+             // too; none of the concessions below would fix those.
+-            const failure = classifyProviderFailure({ status: response.status, payload });
++            const failure = providerWaitHint(response, classifyProviderFailure({ status: response.status, payload }));
+             if (waitingCannotFix(failure)) throw providerFailureError(errorMessage, failure);
+             // Too big for the window: no concession below shrinks the request, and
+             // walking the ladder would spend a request per rung finding that out.
+@@ -1411,7 +1387,7 @@ async function callOpenAIStyleChatCompletions({
+         if (onChunk && !tool && String(response.headers.get("content-type") || "").includes("text/event-stream")) {
+             const streamResult = await streamTextSSE(response, openaiStreamDelta, onChunk);
+             const { text: streamed, reasoning: streamedReasoning, streamError } = streamResult;
+-            if (streamed) return streamed;
++            if (streamed && !isVisibleMetaDraft(streamed)) return streamed;
+             // The provider said what went wrong inside the stream. Say THAT
+             // rather than the generic empty-reply guess below — and if it was
+             // simply busy, wait and ask again before troubling the player.
+@@ -1555,7 +1531,7 @@ async function callOpenAIStyleChatCompletions({
+             return { rawText: text, toolInput: null };
+         }
+ 
+-        if (!text) {
++        if (!text || isVisibleMetaDraft(text)) {
+             // A gateway that ignored stream:true puts the same overload error in
+             // a 200 body instead of a frame — same cause, same handling.
+             const bufferedError = data?.error;
+@@ -1810,7 +1786,7 @@ async function callAnthropic(systemPrompt, history, {
+             const message = extractErrorMessage(payload, `Anthropic request failed (${response.status})`);
+             // A spent balance ("credit balance is too low") and a bad key both
+             // arrive as errors none of the concessions below can fix.
+-            const failure = classifyProviderFailure({ status: response.status, payload });
++            const failure = providerWaitHint(response, classifyProviderFailure({ status: response.status, payload }));
+             if (waitingCannotFix(failure)) throw providerFailureError(message, failure);
+             // The cap was removed on purpose; honor the MODEL's own ceiling. Anthropic 400s
+             // "max_tokens: <sent> > <max>, ..." — learn <max>, cache it, and retry at it.
+@@ -2043,7 +2019,7 @@ async function callAnthropicCompatible(systemPrompt, history, {
+         if (!response.ok) {
+             const payload = await readErrorPayload(response);
+             const message = extractErrorMessage(payload, `Anthropic-compatible request failed (${response.status})`);
+-            const failure = classifyProviderFailure({ status: response.status, payload });
++            const failure = providerWaitHint(response, classifyProviderFailure({ status: response.status, payload }));
+             if (waitingCannotFix(failure)) throw providerFailureError(message, failure);
+             // Honor the model's own max_tokens ceiling (the cap was removed on purpose).
+             const capMatch = /max_tokens:\s*\d+\s*>\s*(\d+)/i.exec(message);
+@@ -2920,7 +2896,7 @@ export async function buildDiplomaticSystemPrompt(countries, playerCountry, spea
+ 
+     // One copy each of the briefing and the rules (see buildAdvisorSystemPrompt).
+     const rendered = collapseRepeatedWorldContext(
+-        renderTemplate(promptPack.leader, { ...variables, ...helperValues }),
++        renderTemplate(cleanDiplomaticPrompt(promptPack.leader), { ...variables, ...helperValues }),
+         variables,
+     );
+ 
+@@ -2942,7 +2918,7 @@ export async function buildDiplomaticSystemPrompt(countries, playerCountry, spea
+         : "";
+ 
+     // Leaders negotiate as softly or ruthlessly as the chosen difficulty.
+-    return `${rendered}${espionage}${papers ? `\n\n${papers}` : ""}${reminders ? `\n\n${reminders}` : ""}\n\n${difficultyDirective(gameData?.difficulty)}`;
++    return `${rendered}${espionage}${papers ? `\n\n${papers}` : ""}${reminders ? `\n\n${reminders}` : ""}\n\n${difficultyDirective(gameData?.difficulty)}\n\n[Diplomatic presentation] For ordinary trade, education, health, cultural and public-policy discussions, speak from the current in-game government’s lawful authority, budget, institutions, public commitments and known history. Acknowledge uncertainty; proposals are not completed agreements. Use the chat language naturally, without character-count calculations, meta-analysis or generic assistant filler. Return the final in-world reply only.`;
+ }
+ 
+ let advisorHistory = [];
+diff --git a/src/Game/AI/modelIds.js b/src/Game/AI/modelIds.js
+index b201839..672b879 100644
+--- a/src/Game/AI/modelIds.js
++++ b/src/Game/AI/modelIds.js
+@@ -56,3 +56,20 @@ export const resolveServedModelId = (configured, servedIds) => {
+   }
+   return null;
+ };
++
++// Only reject clearly mismatched model families on known official hosts.
++// Do not guess model names, swap keys, rewrite gateways or select paid fallbacks.
++export function officialModelMismatch(endpoint, model) {
++  let host;
++  try { host = new URL(endpoint).hostname.toLowerCase(); } catch { return ""; }
++  const id = String(model ?? "").trim().toLowerCase();
++  if (!id) return "";
++  const glm = /^glm[-_]/.test(id);
++  const deepseek = /^deepseek[-_]/.test(id);
++  const gemini = /^gemini[-_]/.test(id);
++  const openai = /^(gpt[-_]|o[1-9](?:-|$))/.test(id);
++  if (host === "api.deepseek.com" && (glm || gemini || openai)) return "DeepSeek 端点与模型不匹配，请检查模型名称和连接。";
++  if (["api.z.ai", "open.bigmodel.cn"].includes(host) && (deepseek || gemini || openai)) return "智谱端点与模型不匹配，请检查模型名称和连接。";
++  if (host === "api.openai.com" && (glm || deepseek || gemini)) return "OpenAI 端点与模型不匹配，请检查模型名称和连接。";
++  return "";
++}
+diff --git a/src/Game/AI/modelIds.test.js b/src/Game/AI/modelIds.test.js
+index 84895a8..57abe63 100644
+--- a/src/Game/AI/modelIds.test.js
++++ b/src/Game/AI/modelIds.test.js
+@@ -69,3 +69,13 @@ test("no match, or no list, leaves the decision to the caller", () => {
+   assert.equal(resolveServedModelId(REPORTED_ID, undefined), null);
+   assert.equal(resolveServedModelId(REPORTED_ID, [null, "", 7]), null);
+ });
++
++import { officialModelMismatch } from "./modelIds.js";
++test("official provider mismatch is detected without a network request", () => {
++  assert.ok(officialModelMismatch("https://api.deepseek.com/v1", "GLM-4.7-Flash"));
++  assert.ok(officialModelMismatch("https://open.bigmodel.cn/api/paas/v4", "deepseek-flash"));
++  assert.ok(officialModelMismatch("https://api.openai.com/v1", "glm-4.7-flash"));
++  assert.equal(officialModelMismatch("https://api.deepseek.com/v1", "deepseek-flash"), "");
++  assert.equal(officialModelMismatch("http://localhost:11434/v1", "glm-4.7-flash"), "");
++  assert.equal(officialModelMismatch("https://example.org/v1", "deepseek-flash"), "");
++});
+diff --git a/src/Game/AI/providerErrors.js b/src/Game/AI/providerErrors.js
+index 2492c6d..ec7bf98 100644
+--- a/src/Game/AI/providerErrors.js
++++ b/src/Game/AI/providerErrors.js
+@@ -145,6 +145,8 @@ export const classifyProviderFailure = ({ status, payload } = {}) => {
+     // First: it is not the entry's fault, and the next entry may fit it. The
+     // wording is kept — contextWindow.js reads the numbers out of it.
+     if (isContextWindowErrorPayload(error)) return { kind: "tooBig", reason: text };
++    // A billing failure is not a transient throttle and must not be retried.
++    if (/(?:余额不足|无可用资源包|insufficient balance|insufficient funds|insufficient credits|no available resource package)/i.test(text)) return { kind: "unusable", reason: "余额或资源包不足 / balance or resource package unavailable" };
+     if (isQuotaExhaustedPayload(payload)) return { kind: "spent", reason: "used today's allowance" };
+     if (code === 429) return { kind: "rateLimited", reason: "rate limited", waitMs: retryDelayMsFromPayload(payload) };
+     if (code === 401 || code === 403 || BAD_KEY_TEXT.test(text)) return { kind: "unusable", reason: `key rejected (${code || "no status"})` };
+@@ -185,7 +187,7 @@ const BAD_KEY_TEXT = /api key not valid|invalid api key|incorrect api key|invali
+ // found for API version", OpenAI's "does not exist", Ollama's "model 'x' not
+ // found".
+ // Model ids carry dots ("gemini-3.5-flash"), so the gap may too.
+-const MODEL_NOT_FOUND_TEXT = /model_not_found|\bmodels?\b[^\n]{0,100}?\b(?:not found|does not exist|is not supported for generateContent)|no such model|unknown model/i;
++const MODEL_NOT_FOUND_TEXT = /supported API model names|model_not_found|\bmodels?\b[^\n]{0,100}?\b(?:not found|does not exist|is not supported for generateContent)|no such model|unknown model/i;
+ 
+ // Google answers a 429 with a RetryInfo telling you exactly how long to wait:
+ //   {"error":{"details":[{"@type":".../google.rpc.RetryInfo","retryDelay":"35s"}]}}
+diff --git a/src/Game/AI/providerErrors.test.js b/src/Game/AI/providerErrors.test.js
+index 593e17f..028821a 100644
+--- a/src/Game/AI/providerErrors.test.js
++++ b/src/Game/AI/providerErrors.test.js
+@@ -477,3 +477,12 @@ test("a per-minute limit is Rate limited, and carries the wait the provider aske
+     kind: "rateLimited", reason: "rate limited", waitMs: null,
+   });
+ });
++
++test("billing refusal in Chinese is unusable, not a retryable throttle", () => {
++  const failure = classifyProviderFailure({status: 429, payload: {error: {message: "余额不足或无可用资源包,请充值。"}}});
++  assert.equal(failure.kind, "unusable");
++  assert.equal(shouldRetryProviderFailure({failure, attempt: 1, retries: 3}), false);
++});
++test("explicit supported model names refusal marks entry unusable", () => {
++  assert.equal(classifyProviderFailure({status: 400, payload: {error: {message: "The supported API model names are deepseek-flash, deepseek-v4-pro, but you passed GLM-4.7-Flash."}}}).kind, "unusable");
++});
+diff --git a/src/Game/AI/uxResponse.js b/src/Game/AI/uxResponse.js
+new file mode 100644
+index 0000000..7ba0fc3
+--- /dev/null
++++ b/src/Game/AI/uxResponse.js
+@@ -0,0 +1,53 @@
++/*! Open Historia UX Beta — modified response helpers, AGPL-3.0-or-later; see LICENSE. */
++export function providerWaitHint(response, failure) {
++    if (failure.kind !== "rateLimited") return failure;
++    const value = response.headers?.get?.("retry-after");
++    if (!value) return failure;
++    const seconds = /^\d+(?:\.\d+)?$/.test(value.trim()) ? Number(value) * 1000 : Date.parse(value) - Date.now();
++    if (!Number.isFinite(seconds)) return failure;
++    return { ...failure, waitMs: Math.max(failure.waitMs ?? 0, seconds, 0) };
++}
++
++// Qwen/DeepSeek thinking models emit reasoning either in a separate field or inline in
++// <think>...</think>. Strip the think block so we return the actual answer; an unclosed
++// <think> means the stream was cut mid-thought, leaving no answer, so drop it too.
++export function stripThinking(value) {
++    if (typeof value !== "string") return "";
++    let out = value.replace(/<think>[\s\S]*?<\/think>/gi, "");
++    const open = out.search(/<think>/i);
++    if (open !== -1) out = out.slice(0, open);
++    return out.trim();
++}
++
++// Recognize explicit output-construction chatter, not ordinary diplomatic promises.
++export function isVisibleMetaDraft(value) {
++    return /(?:^|\n)\s*(?:Constructing the Output|Let's try to sound|Wait, the player said|Output format:|The player said.*characters)/i.test(String(value || ""));
++}
++
++export function cleanDiplomaticPrompt(value) {
++    return String(value ?? "").replace(/\*\*Output Length:\*\*[\s\S]*?REMEMBER THE PLAYER POLITY IS \$\{PLAYER_POLITY\}\./g,
++        "Use a natural reply length appropriate to the subject. Do not calculate character counts. REMEMBER THE PLAYER POLITY IS ${PLAYER_POLITY}.");
++}
++
++export function extractOpenAIMessageText(data) {
++    const message = data?.choices?.[0]?.message;
++    const raw = message?.content;
++    let text = "";
++
++    if (typeof raw === "string") {
++        text = raw;
++    } else if (Array.isArray(raw)) {
++        text = raw
++        .map((part) => {
++            if (typeof part === "string") return part;
++            if (typeof part?.text === "string") return part.text;
++            return "";
++        })
++        .join("");
++    }
++
++    text = stripThinking(text);
++    // UX fork: reasoning alone is not an in-world answer.
++    return text;
++}
++
+diff --git a/src/Game/AI/uxResponse.test.js b/src/Game/AI/uxResponse.test.js
+new file mode 100644
+index 0000000..33b8cc2
+--- /dev/null
++++ b/src/Game/AI/uxResponse.test.js
+@@ -0,0 +1,26 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { readFileSync } from 'node:fs';
++import { providerWaitHint, stripThinking, isVisibleMetaDraft, cleanDiplomaticPrompt, extractOpenAIMessageText } from './uxResponse.js';
++const response = (message) => ({ choices: [{ message }] });
++test('reasoning-only reply is never used as dialogue', () => {
++  assert.equal(extractOpenAIMessageText(response({ reasoning:'draft', reasoning_content:'draft' })), '');
++  assert.equal(extractOpenAIMessageText(response({ content:'<think>draft</think>正式回复', reasoning:'draft' })), '正式回复');
++  assert.equal(stripThinking('<think>unfinished'), '');
++});
++test('actual reply is not rejected for a normal commitment', () => {
++  assert.equal(isVisibleMetaDraft('We will consider your proposal.'), false);
++  assert.equal(isVisibleMetaDraft("Let's try to sound a bit more official but brief."), true);
++  assert.equal(isVisibleMetaDraft('Constructing the Output:'), true);
++});
++test('Retry-After never shortens the provider wait', () => {
++  const failure={kind:'rateLimited',waitMs:35000};
++  assert.equal(providerWaitHint({headers:new Headers({'Retry-After':'45'})},failure).waitMs,45000);
++  assert.equal(providerWaitHint({headers:new Headers({'Retry-After':'5'})},failure).waitMs,35000);
++  assert.equal(providerWaitHint({headers:new Headers({'Retry-After':'invalid'})},failure).waitMs,35000);
++});
++test('legacy prompt cleanup retains player identity and leaves other instructions alone', () => {
++  assert.equal(cleanDiplomaticPrompt('Before **Output Length:** count everything. REMEMBER THE PLAYER POLITY IS ${PLAYER_POLITY}. After'), 'Before Use a natural reply length appropriate to the subject. Do not calculate character counts. REMEMBER THE PLAYER POLITY IS ${PLAYER_POLITY}. After');
++  const p=JSON.parse(readFileSync(new URL('./defaultPrompts.json',import.meta.url),'utf8'));
++  assert.equal(p.leader.includes('**Output Length:**'),false);
++});
+diff --git a/src/Game/AI/uxWorldData.js b/src/Game/AI/uxWorldData.js
+new file mode 100644
+index 0000000..bc50cf6
+--- /dev/null
++++ b/src/Game/AI/uxWorldData.js
+@@ -0,0 +1,111 @@
++/*! Open Historia UX: international civilian events and data integrity. AGPL-3.0-or-later. */
++import { compareGameDates, isGameDate } from '../../runtime/gameDates.js';
++
++// Add to the existing jump task, not a separate AI call. All resulting events
++// are in-game counterfactuals, not claims about the real world.
++export const INTERNATIONAL_EVENT_GUIDANCE = `[UX international world continuity]
++Treat the scenario and saved history as the sole canon. Even with no player action, consider significant independent international civilian developments: diplomatic visits, multilateral meetings, trade negotiations, public health, disaster relief, research and economic changes. When relevant, cover events between non-player countries. Continue unfinished negotiations and existing agreements, respecting each participant's institutions, economic interests, commitments, and constraints. Identify the participants, what actually happened, and the outcome or unresolved question. A proposal is not a signed agreement. Only actual changes supported by an event may change existing structured relations, agreements or country statistics. Reuse exact existing polity names and existing ledger references. For economic data, use absolute values in the existing units (GDP and GDP per capita in the original 2026-EUR-equivalent basis), not deltas; preserve unmentioned and unknown values. Do not invent a precise baseline or fabricate data to fill a quota. Distinguish an announced plan from implementation and later measurable results. Keep the existing output schema; use the player's configured output language for event titles, descriptions and messages. No extra explanation or analysis outside the schema. A genuinely quiet short interval may have a concise substantive status event, not an empty generic placeholder.`;
++
++const array = v => Array.isArray(v) ? v : [];
++const object = v => v && typeof v === 'object' && !Array.isArray(v);
++const text = v => typeof v === 'string' ? v.trim() : '';
++
++export function requireVisibleJump({ events, generation, originDate, stopDate, targetDate, mode, requireAdvance = false, requireIds = false }) {
++  if (generation?.source === 'fallback') throw new Error('推演失败：未生成有效世界事件，日期及待办行动保持原状。');
++  if (!isGameDate(originDate) || !isGameDate(stopDate) || !isGameDate(targetDate)) throw new Error('推演日期无效，未保存本回合。');
++  if (compareGameDates(stopDate, originDate) < 0 || compareGameDates(stopDate, targetDate) > 0 || (requireAdvance && compareGameDates(stopDate, originDate) <= 0) || (mode !== 'auto' && compareGameDates(stopDate, targetDate) !== 0)) throw new Error('推演日期与目标不一致，未保存本回合。');
++  const rows = array(events);
++  if (!rows.length) throw new Error('本回合没有通过校验的可见世界事件，未推进日期。请重试。');
++  const ids = new Set();
++  for (const e of rows) {
++    if (!text(e?.title) || !text(e?.description) || !isGameDate(e?.date) || compareGameDates(e.date, originDate) < 0 || compareGameDates(e.date, stopDate) > 0) throw new Error('世界事件缺少描述或日期不在本回合范围内，未保存。');
++    if (requireIds) {
++      if (!text(e.id) || ids.has(e.id)) throw new Error('本回合事件编号无效或重复，未保存。');
++      ids.add(e.id);
++    }
++  }
++}
++
++// Accept the formats the original economy parser supports, but reject prose,
++// deltas, ambiguous ranges, non-finite values and impossible absolute values.
++const absoluteNumber = (value, field) => {
++  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
++  if (typeof value !== 'string') return null;
++  const s = value.trim().replace(/−/g, '-');
++  const m = /^(?:€\s*)?(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s*(%|thousand|million|billion|trillion|k|m|mn|b|bn|t|tn)?(?:\s+EUR)?$/i.exec(s);
++  if (!m) return null;
++  const monetary = field === 'gdp' || field === 'gdpPerCapita';
++  const suffix = m[2]?.toLowerCase();
++  if (monetary ? suffix === '%' : (suffix && suffix !== '%') || /€|EUR/i.test(s)) return null;
++  const multiplier = {thousand:1e3,k:1e3,million:1e6,m:1e6,mn:1e6,billion:1e9,b:1e9,bn:1e9,trillion:1e12,t:1e12,tn:1e12}[m[2]?.toLowerCase()] || 1;
++  const n = Number(m[1].replace(/,/g,'')) * multiplier;
++  return Number.isFinite(n) ? n : null;
++};
++const bounds = {gdp:[0,1e18],gdpPerCapita:[0,1e12],unemployment:[0,100],publicDebt:[0,1000],inflation:[-100,1000],gdpGrowth:[-100,1000],budgetBalance:[-1000,1000]};
++const percent = v => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100;
++
++// Drop only invalid fields; omitted fields keep the old value through the
++// original mergeCountryStatPatch. No synthetic values or new data sheets.
++export function screenEventStats(events, onDrop = () => {}) {
++  for (const event of array(events)) for (const change of array(event?.impacts?.polityChanges)) {
++    if (!object(change?.stats)) continue;
++    const stats = change.stats;
++    const drop = (record,key,path) => { delete record[key]; onDrop(`${text(event.title)} / ${text(change.code)} / ${path}: invalid absolute value; previous value retained.`); };
++    if ('stability' in stats && !percent(stats.stability)) drop(stats,'stability','stability');
++    if (object(stats.indices)) for (const [key,v] of Object.entries(stats.indices)) if (!percent(v)) drop(stats.indices,key,`indices.${key}`);
++    if (object(stats.customStats)) for (const [key,v] of Object.entries(stats.customStats)) if (typeof v !== 'number' || !Number.isFinite(v) || Math.abs(v)>1e18) drop(stats.customStats,key,`customStats.${key}`);
++    if (object(stats.economy)) for (const [key,[min,max]] of Object.entries(bounds)) {
++      if (!(key in stats.economy)) continue;
++      const n = absoluteNumber(stats.economy[key], key);
++      if (n === null || n < min || n > max) drop(stats.economy,key,`economy.${key}`);
++      else stats.economy[key] = String(n); // existing schema expects text
++    }
++    if ('gdpBreakdown' in stats) {
++      const b = stats.gdpBreakdown;
++      const vals = ['agriculture','industry','services'].map(k => b?.[k]);
++      if (!object(b) || !vals.every(percent) || Math.abs(vals.reduce((a,b)=>a+b,0)-100)>1) drop(stats,'gdpBreakdown','gdpBreakdown');
++    }
++  }
++}
++
++export function verifyTurnReferences({ events, turnEventIds }) {
++  const ids = new Set(array(events).map(e=>e?.id).filter(Boolean));
++  const turnIds = array(turnEventIds);
++  if (!turnIds.length || new Set(turnIds).size !== turnIds.length || turnIds.some(id=>!ids.has(id))) throw new Error('本回合事件记录与世界历史不一致，未保存。');
++}
++
++// Start writes together but wait for EVERY result before reporting failure.
++// Date is a last-step commit marker, not a cross-file atomic transaction.
++export async function commitTurnFiles(writeFiles, writeDate) {
++  const results = await Promise.allSettled(writeFiles.map(write => Promise.resolve().then(write)));
++  const failed = results.filter(r => r.status === 'rejected');
++  if (failed.length) throw new Error(`存档部分写入失败（${failed.length} 项）。日期未提交；请使用回合前备份恢复。`, {cause:failed[0].reason});
++  try { await writeDate(); } catch (cause) { throw new Error('最后保存阶段失败，请使用回合前备份恢复。', {cause}); }
++}
++
++// Report only numbers already present in the canonical sheets, after all merges.
++// Missing baselines are not treated as zero, and initialization is not growth.
++const reportFields = [
++  ['population','total','population'], ['economy','gdp','gdp'],
++  ['economy','gdpPerCapita','gdpPerCapita'], ['economy','gdpGrowth','gdpGrowth'],
++  ['economy','inflation','inflation'], ['economy','unemployment','unemployment'],
++  ['economy','publicDebt','publicDebt'], ['economy','budgetBalance','budgetBalance'],
++];
++export function summarizeAppliedStats(before, after, limit = 24) {
++  const rows = [];
++  let initialized = 0;
++  let changed = 0;
++  const old = before?.countryStats || {};
++  for (const [country, sheet] of Object.entries(after?.countryStats || {})) {
++    if (!object(old[country])) { initialized++; continue; }
++    let countryChanged = false;
++    for (const [group, field, metric] of reportFields) {
++      const a = old[country]?.[group]?.[field], b = sheet?.[group]?.[field];
++      if (typeof a !== 'number' || typeof b !== 'number' || !Number.isFinite(a) || !Number.isFinite(b) || a === b) continue;
++      countryChanged = true;
++      if (rows.length < limit) rows.push({ country, metric, before:a, after:b });
++    }
++    if (countryChanged) changed++;
++  }
++  return { changed, initialized, rows };
++}
+diff --git a/src/Game/AI/uxWorldData.test.js b/src/Game/AI/uxWorldData.test.js
+new file mode 100644
+index 0000000..50413a6
+--- /dev/null
++++ b/src/Game/AI/uxWorldData.test.js
+@@ -0,0 +1,55 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { INTERNATIONAL_EVENT_GUIDANCE, requireVisibleJump, screenEventStats, verifyTurnReferences, commitTurnFiles, summarizeAppliedStats } from './uxWorldData.js';
++import { mergeCountryStatPatch } from '../../runtime/countryStats.js';
++const event = { id:'a', date:'2026-01-10', title:'International trade talks', description:'Two countries agree to resume talks.' };
++const valid = {events:[event],generation:{source:'ai'},originDate:'2026-01-01',stopDate:'2026-02-01',targetDate:'2026-02-01',mode:'jump',requireAdvance:true,requireIds:true};
++test('actual dated event can advance a turn',()=>assert.doesNotThrow(()=>requireVisibleJump(valid)));
++test('fallback and empty output cannot advance a turn',()=>{
++  assert.throws(()=>requireVisibleJump({...valid,generation:{source:'fallback'}}));
++  assert.throws(()=>requireVisibleJump({...valid,events:[]}));
++});
++test('date mismatches and undated/outside events rejected',()=>{
++  for (const stopDate of ['2026-01-01','2026-01-30','2026-02-30','2026-03-01']) assert.throws(()=>requireVisibleJump({...valid,stopDate}));
++  for (const date of ['2025-12-31','2026-02-02','n/a']) assert.throws(()=>requireVisibleJump({...valid,events:[{...event,date}]}));
++  assert.throws(()=>requireVisibleJump({...valid,events:[{...event,description:''}]}));
++  assert.throws(()=>requireVisibleJump({...valid,events:[event,event]}));
++});
++test('short auto turn and same-day subday supported',()=>{
++  assert.doesNotThrow(()=>requireVisibleJump({...valid,mode:'auto',stopDate:'2026-01-12'}));
++  assert.doesNotThrow(()=>requireVisibleJump({...valid,events:[{...event,date:'2026-01-01'}],stopDate:'2026-01-01',targetDate:'2026-01-01',requireAdvance:false}));
++});
++test('invalid numbers removed; valid zero and deflation preserved',()=>{
++  const stats={stability:120,indices:{foodAutonomy:0,energyAutonomy:-1},economy:{gdp:'€1.2 billion',gdpPerCapita:'-20',unemployment:'-4%',inflation:'-2.5%',publicDebt:'80-90%',budgetBalance:'+5%',gdpGrowth:'2 million'},gdpBreakdown:{agriculture:20,industry:30,services:30},customStats:{valid:5,bad:Infinity}};
++  const drops=[];screenEventStats([{...event,impacts:{polityChanges:[{code:'A',stats}]}}],x=>drops.push(x));
++  assert.deepEqual(stats,{indices:{foodAutonomy:0},economy:{gdp:'1200000000',inflation:'-2.5'},customStats:{valid:5}});
++  assert.equal(drops.length,9);
++  const merged=mergeCountryStatPatch({economy:{unemployment:4,inflation:1,gdp:100}},stats);
++  assert.equal(merged.economy.unemployment,4);assert.equal(merged.economy.inflation,-2.5);
++});
++test('valid breakdown and numbers pass, incompatible unit rejected',()=>{
++  const stats={economy:{gdp:'10%',publicDebt:'10 billion',unemployment:'0%',gdpGrowth:'3.2'},gdpBreakdown:{agriculture:10,industry:40,services:50}};
++  screenEventStats([{...event,impacts:{polityChanges:[{code:'A',stats}]}}]);
++  assert.deepEqual(stats,{economy:{unemployment:'0',gdpGrowth:'3.2'},gdpBreakdown:{agriculture:10,industry:40,services:50}});
++});
++test('history references must match actual timeline',()=>{
++  assert.doesNotThrow(()=>verifyTurnReferences({events:[event],turnEventIds:['a']}));
++  for(const turnEventIds of [[],['b'],['a','a']]) assert.throws(()=>verifyTurnReferences({events:[event],turnEventIds}));
++});
++test('save date after all other file writes',async()=>{
++  const seen=[];await commitTurnFiles([async()=>seen.push('world'),async()=>seen.push('events')],async()=>seen.push('date'));
++  assert.equal(seen.at(-1),'date');
++});
++test('failed file write waits for other writes and never commits date',async()=>{
++  const seen=[];await assert.rejects(commitTurnFiles([async()=>{throw new Error('disk')},async()=>{await new Promise(r=>setTimeout(r,10));seen.push('world')}],async()=>seen.push('date')));
++  assert.deepEqual(seen,['world']);
++});
++test('final write failure reported',async()=>assert.rejects(commitTurnFiles([async()=>{}],async()=>{throw Error('disk')})));
++test('report compares known actual values and does not call initialization growth',()=>{
++  const a={countryStats:{A:{economy:{gdp:100,unemployment:3}},B:{economy:{gdp:10}}}};
++  const b={countryStats:{A:{economy:{gdp:101,unemployment:3,publicDebt:2}},B:{economy:{gdp:10}},C:{economy:{gdp:40}}}};
++  assert.deepEqual(summarizeAppliedStats(a,b),{changed:1,initialized:1,rows:[{country:'A',metric:'gdp',before:100,after:101}]});
++});
++test('guidance adds civilian autonomous events to existing output, without invented baselines',()=>{
++  assert.match(INTERNATIONAL_EVENT_GUIDANCE,/no player action/);assert.match(INTERNATIONAL_EVENT_GUIDANCE,/Do not invent a precise baseline/);
++});
+diff --git a/src/Game/GameUI/actions.jsx b/src/Game/GameUI/actions.jsx
+index ceda3eb..94b503f 100644
+--- a/src/Game/GameUI/actions.jsx
++++ b/src/Game/GameUI/actions.jsx
+@@ -12,6 +12,7 @@ import {
+     buildActionDisplayText,
+     normalizeActionEntry,
+     readWorldState,
++    readActionsState,
+     writeActionsState,
+     writeWorldState,
+ } from "../../runtime/gameState.js";
+@@ -454,7 +455,7 @@ const StandingGoal = ({ country, round, gameDate, isOpen }) => {
+     );
+ };
+ 
+-const ActionsPanel = ({ isOpen, onClose, onOpenAdvisor }) => {
++const ActionsPanel = ({ isOpen, onClose, onOpenAdvisor, quickJumpRef }) => {
+     const [actions, setActions] = React.useState([]);
+     const [inputValue, setInputValue] = React.useState("");
+     const game = useRuntimeState("game", selectGameHeader);
+@@ -468,6 +469,10 @@ const ActionsPanel = ({ isOpen, onClose, onOpenAdvisor }) => {
+     const [queuedSuggestionIds, setQueuedSuggestionIds] = React.useState(() => new Set());
+     const [hasRequestedSuggestions, setHasRequestedSuggestions] = React.useState(false);
+     const [isSubmitting, setIsSubmitting] = React.useState(false);
++    const submitLockRef = React.useRef(false);
++    const [submitError, setSubmitError] = React.useState("");
++    const [quickDays, setQuickDays] = React.useState(30);
++    const turnRunning = useTurnRunning(isOpen);
+     const [isImproving, setIsImproving] = React.useState(false);
+     // Holds the in-flight improve's AbortController so the button can stop it,
+     // the same shape as the timeline jump's cancel (time.jsx jumpAbortRef).
+@@ -540,30 +545,34 @@ const ActionsPanel = ({ isOpen, onClose, onOpenAdvisor }) => {
+                                            [actions],
+     );
+ 
+-    const handleSubmit = async () => {
++    // Queue first, then invoke the existing timeline workflow. No parallel AI call.
++    const handleSubmit = async (advance = false) => {
+         const trimmed = inputValue.trim();
+-        if (!trimmed || isSubmitting || isImproving) {
+-            return;
+-        }
+-
++        if (!trimmed || submitLockRef.current || isImproving || isSimulationBusy()) return;
+         const nextAction = createManualAction(trimmed);
+-        if (!nextAction) {
+-            return;
+-        }
+-
++        if (!nextAction) return;
++        submitLockRef.current = true;
+         setIsSubmitting(true);
++        setSubmitError("");
++        let queued = false;
+         try {
+-            await persistActions([...actions, nextAction]);
+-            // What the player told their country to do is half of "the series of
+-            // events they did" — a turn that goes wrong usually goes wrong
+-            // BECAUSE of an order, and the diagnostics log is unreadable without
+-            // them. The text is short and the player wrote it, so it goes in
+-            // whole rather than as a length.
+-            logDebugEvent("action", `Order queued: ${nextAction.title || nextAction.text || "(untitled)"}`, {
+-                queued: actions.length + 1,
+-            });
++            const latest = await readActionsState({ force: true });
++            if (isSimulationBusy()) throw new Error("A turn is already running.");
++            const next = [...latest, nextAction];
++            await saveActions(next);
++            queued = true;
++            setActions(next);
+             setInputValue("");
++            logDebugEvent("action", "Manual action queued", { queued: next.length });
++            if (advance) {
++                if (!quickJumpRef?.current) throw new Error("Action saved. Use the timeline to advance.");
++                await quickJumpRef.current(quickDays);
++            }
++        } catch (error) {
++            setSubmitError(queued ? "行动已保存，请从时间面板继续。" : "行动未保存，请重试。" );
++            console.error("Action submission failed", error);
+         } finally {
++            submitLockRef.current = false;
+             setIsSubmitting(false);
+         }
+     };
+@@ -942,8 +951,8 @@ const ActionsPanel = ({ isOpen, onClose, onOpenAdvisor }) => {
+         <button
+         type="button"
+         className="oh-tap"
+-        onClick={handleSubmit}
+-        disabled={!inputValue.trim() || isSubmitting || isImproving}
++        onClick={() => void handleSubmit(false)}
++        disabled={!inputValue.trim() || isSubmitting || isImproving || turnRunning}
+         aria-label="Submit action"
+         style={{
+             alignItems: "center",
+@@ -973,11 +982,18 @@ const ActionsPanel = ({ isOpen, onClose, onOpenAdvisor }) => {
+         {isSubmitting ? <SpinnerRing size={14} /> : <SendIcon />}
+         </button>
+         </div>
++        <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", padding: "0.4rem 1rem 0.75rem", flexWrap: "wrap" }}>
++            <select aria-label="推进天数" value={quickDays} onChange={e => setQuickDays(Number(e.target.value))} disabled={isSubmitting || turnRunning} style={{ background: "#27272a", color: "white", padding: "0.5rem", borderRadius: "8px" }}>
++                <option value={7}>7天</option><option value={30}>30天</option><option value={90}>90天</option>
++            </select>
++            <button type="button" className="oh-tap-row" disabled={!inputValue.trim() || isSubmitting || isImproving || turnRunning} onClick={() => void handleSubmit(true)} style={{ flex: 1, minHeight: "2.6rem", borderRadius: "9px", background: "#315b87", color: "white", border: 0 }}>发送并推演</button>
++            {submitError && <div role="alert" style={{ width: "100%", color: "#fca5a5", fontSize: "0.8rem" }}>{submitError}</div>}
++        </div>
+         </div>
+     );
+ };
+ 
+-const Actions = ({ onOpenAdvisor, hovered, setHovered, isOpen, onToggle }) => {
++const Actions = ({ onOpenAdvisor, hovered, setHovered, isOpen, onToggle, quickJumpRef }) => {
+     const [hasOpened, setHasOpened] = React.useState(false);
+ 
+     React.useEffect(() => {
+@@ -993,6 +1009,7 @@ const Actions = ({ onOpenAdvisor, hovered, setHovered, isOpen, onToggle }) => {
+             isOpen={isOpen}
+             onClose={onToggle}
+             onOpenAdvisor={onOpenAdvisor}
++            quickJumpRef={quickJumpRef}
+             />
+         )}
+         <button
+diff --git a/src/Game/GameUI/chat.jsx b/src/Game/GameUI/chat.jsx
+index b2809d8..b0c9332 100644
+--- a/src/Game/GameUI/chat.jsx
++++ b/src/Game/GameUI/chat.jsx
+@@ -3535,7 +3535,7 @@ const DiplomacyDockIcon = () => (
+     </svg>
+ );
+ 
+-const Toolbar = memo(({ onOpenAdvisor, activePanel, onTogglePanel, mapRef }) => {
++const Toolbar = memo(({ onOpenAdvisor, activePanel, onTogglePanel, mapRef, quickJumpRef }) => {
+     const [hoveredChat, setHoveredChat]       = useState(false);
+     const [hoveredActions, setHoveredActions] = useState(false);
+     const [hoveredProjects, setHoveredProjects] = useState(false);
+@@ -3548,7 +3548,7 @@ const Toolbar = memo(({ onOpenAdvisor, activePanel, onTogglePanel, mapRef }) =>
+     return (
+         <div style={{ position: "fixed", bottom: `calc(${DOCK_BOTTOM_REM}rem + ${SAFE_BOTTOM})`, left: `calc(${DOCK_LEFT_REM}rem + ${SAFE_LEFT})`, height: `${DOCK_HEIGHT_REM}rem`, width: DOCK_WIDTH, gap: `${DOCK_GAP_REM}rem`, padding: "0 0.1rem", backgroundColor: "var(--oh-hud-bg)", backdropFilter: "var(--oh-hud-blur)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontFamily: "sans-serif", borderRadius: "14px", border: "1px solid var(--oh-hud-border)", boxShadow: "var(--oh-hud-shadow-soft)" }}>
+         <Chat hovered={canHover && hoveredChat} setHovered={setHoveredChat} isOpen={activePanel === "chat"} onToggle={() => onTogglePanel("chat")} />
+-        <Actions onOpenAdvisor={onOpenAdvisor} hovered={canHover && hoveredActions} setHovered={setHoveredActions} isOpen={activePanel === "actions"} onToggle={() => onTogglePanel("actions")} />
++        <Actions quickJumpRef={quickJumpRef} onOpenAdvisor={onOpenAdvisor} hovered={canHover && hoveredActions} setHovered={setHoveredActions} isOpen={activePanel === "actions"} onToggle={() => onTogglePanel("actions")} />
+         <Projects onOpenAdvisor={onOpenAdvisor} mapRef={mapRef} hovered={canHover && hoveredProjects} setHovered={setHoveredProjects} isOpen={activePanel === "projects"} onToggle={() => onTogglePanel("projects")} />
+         </div>
+     );
+diff --git a/src/Game/GameUI/main.jsx b/src/Game/GameUI/main.jsx
+index 7cc736e..b393062 100644
+--- a/src/Game/GameUI/main.jsx
++++ b/src/Game/GameUI/main.jsx
+@@ -223,6 +223,7 @@ const Main = ({
+   const [pendingAdvisorPrompt, setPendingAdvisorPrompt] = useState("");
+   const [isForcesOpen, setIsForcesOpen] = useState(false);
+   const [activeBottomPanel, setActiveBottomPanel] = useState(null);
++  const quickJumpRef = useRef(null);
+   const [shouldLoadAdvisor, setShouldLoadAdvisor] = useState(false);
+   const [isFullscreenEnabled, setIsFullscreenEnabled] = useState(false);
+   const [showWebGLWarning, setShowWebGLWarning] = useState(false);
+@@ -479,6 +480,7 @@ const Main = ({
+       {showWebGLWarning && <WebGLWarningPopup />}
+       <LibraryTopBar />
+       <DateWidget
++        quickJumpRef={quickJumpRef}
+         activePanel={activeBottomPanel}
+         mapRef={mapRef}
+         onSetPanel={setActiveBottomPanel}
+@@ -487,6 +489,7 @@ const Main = ({
+         topOffset={TOP_BAR_OFFSET}
+       />
+       <Toolbar
++        quickJumpRef={quickJumpRef}
+         onOpenAdvisor={openAdvisor}
+         activePanel={activeBottomPanel}
+         onTogglePanel={toggleBottomPanel}
+diff --git a/src/Game/GameUI/settings.jsx b/src/Game/GameUI/settings.jsx
+index 524bce7..6333885 100644
+--- a/src/Game/GameUI/settings.jsx
++++ b/src/Game/GameUI/settings.jsx
+@@ -1978,6 +1978,7 @@ const SettingsWorkspace = ({
+                         <label style={labelStyle} htmlFor="game-basemap-style">Basemap</label>
+                         <select id="game-basemap-style" data-no-translate value={basemapStyle} onChange={(event) => updateBasemapStyle(event.target.value)} style={{ ...inputStyle, cursor: "pointer" }}>
+                             <option value="" style={{ color: "black" }}>Scenario default</option>
++                            <option value="political-flat" style={{ color: "black" }}>Political / 极简政治地图</option>
+                             {ESRI_BASEMAPS.map((basemap) => <option key={basemap.id} value={basemap.id} style={{ color: "black" }}>{basemap.label}</option>)}
+                         </select>
+                         <div style={helperStyle}>Scenario default uses the map chosen by the scenario author. Overrides apply immediately.</div>
+@@ -2243,7 +2244,7 @@ const SettingsMenu = ({
+     // The basemap override is a value setting (a basemap id, or empty for the
+     // scenario's own), read live so the picker follows a change made elsewhere.
+     const storedBasemapStyle = useMapSettingValue(MAP_SETTING_KEYS.basemapStyle);
+-    const basemapStyle = isBuiltinBasemapId(storedBasemapStyle) ? storedBasemapStyle : "";
++    const basemapStyle = storedBasemapStyle === "political-flat" || isBuiltinBasemapId(storedBasemapStyle) ? storedBasemapStyle : "";
+ 
+     const [mapSettings, setMapSettingsState] = useState(() => ({
+         hideCountryLabels: getMapSetting(MAP_SETTING_KEYS.hideCountryLabels),
+diff --git a/src/Game/GameUI/time.jsx b/src/Game/GameUI/time.jsx
+index 51a0231..cf815b4 100644
+--- a/src/Game/GameUI/time.jsx
++++ b/src/Game/GameUI/time.jsx
+@@ -553,6 +553,7 @@ const buildTurnRecord = ({ entry, index, history, eventLookup, game, lookups })
+         round: entry.round || 0,
+         source: entry.source || "ai",
+         summary: entry.summary || "",
++        uxDataReport: entry.uxDataReport && Array.isArray(entry.uxDataReport.rows) ? { ...entry.uxDataReport, rows: entry.uxDataReport.rows.filter(row => row && typeof row.country === "string" && Number.isFinite(row.before) && Number.isFinite(row.after)).slice(0, 24) } : null,
+         tags: Array.from(tags).slice(0, 10),
+         title:
+         primaryEvent?.title ||
+@@ -1947,6 +1948,21 @@ const TimelineHistoryPanel = ({
+                     </div>
+                 );
+             })}
++            {!live && !hasMoreEvents && !categoryFilter && record.uxDataReport && (
++                <details style={{ padding: "0.7rem", borderRadius: "0.6rem", border: "1px solid rgba(255,255,255,0.18)", fontSize: "0.78rem", lineHeight: 1.5 }}>
++                    <summary style={{ cursor: "pointer", fontWeight: 600 }}>本回合已记录的数值变化 · {record.uxDataReport.changed || 0} 国</summary>
++                    <div style={{ opacity: 0.75, margin: "0.4rem 0" }}>仅显示存档中实际变化的已知指标，属于游戏模拟数据。缺失基线不计为增长。</div>
++                    {record.uxDataReport.initialized > 0 && <div>新建统计档案：{record.uxDataReport.initialized} 国</div>}
++                    {!(record.uxDataReport.rows || []).length && <div>本回合没有已记录的经济或人口指标变化。</div>}
++                    {(record.uxDataReport.rows || []).map((row, i) => (
++                        <div key={`${row.country}-${row.metric}-${i}`} style={{ padding: "0.3rem 0", borderTop: "1px solid rgba(255,255,255,0.1)" }}>
++                            <strong>{row.country}</strong> · {({ population: "人口", gdp: "GDP（2026年欧元等值）", gdpPerCapita: "人均 GDP（2026年欧元等值）", gdpGrowth: "增长率 (%)", inflation: "通胀率 (%)", unemployment: "失业率 (%)", publicDebt: "公共债务 (% GDP)", budgetBalance: "财政余额 (% GDP)" })[row.metric] || row.metric}<br />
++                            {Number(row.before).toLocaleString(undefined, { maximumFractionDigits: 2 })} → {Number(row.after).toLocaleString(undefined, { maximumFractionDigits: 2 })}
++                        </div>
++                    ))}
++                    <div style={{ opacity: 0.7 }}>最多显示 24 项；其他数据请查看原版国家统计页。</div>
++                </details>
++            )}
+             {hasMoreEvents && (
+                 <>
+                 <button
+@@ -2056,6 +2072,7 @@ const TimelineHistoryPanel = ({
+ };
+ 
+ const DateWidget = ({
++    quickJumpRef,
+     activePanel = null,
+     mapRef,
+     onSetPanel = null,
+@@ -2384,10 +2401,12 @@ const DateWidget = ({
+             // prose is in the player's own screenshot, and it is the part of a
+             // log they are least comfortable posting.
+             const lastTurn = (result.world?.simulationHistory ?? [])[0] ?? null;
+-            const changeCount = (impactKey) => (result.events ?? [])
++            const turnIds = new Set(lastTurn?.eventIds ?? []);
++            const turnEvents = (result.events ?? []).filter(event => turnIds.has(event?.id));
++            const changeCount = (impactKey) => turnEvents
+                 .reduce((total, event) => total + (event?.impacts?.[impactKey]?.length ?? 0), 0);
+             logDebugEvent("turn", `Turn ${result.game?.round ?? 0} world changes.`, {
+-                events: (result.events ?? []).map((event) => event?.title || "(untitled)"),
++                events: turnEvents.map((event) => event?.title || "(untitled)"),
+                 regionTransfers: changeCount("regionTransfers"),
+                 polityChanges: changeCount("polityChanges"),
+                 unitOps: changeCount("unitOps"),
+@@ -2444,6 +2463,17 @@ const DateWidget = ({
+         }
+     };
+ 
++    // Reuse the same turn pipeline and history panel as the original jump button.
++    useEffect(() => {
++        if (!quickJumpRef) return;
++        const invoke = async (days) => {
++            if (sceneInProgress || isLoading || jumpAbortRef.current) throw new Error("A turn or interactive scene is already running.");
++            await runJump(days, "jump");
++        };
++        quickJumpRef.current = invoke;
++        return () => { if (quickJumpRef.current === invoke) quickJumpRef.current = null; };
++    });
++
+     const cancelJump = () => {
+         jumpAbortRef.current?.abort(new DOMException("Timeline jump cancelled.", "AbortError"));
+     };
+diff --git a/src/Game/Map/Nations.jsx b/src/Game/Map/Nations.jsx
+index 70b23e6..e3b5c1c 100644
+--- a/src/Game/Map/Nations.jsx
++++ b/src/Game/Map/Nations.jsx
+@@ -511,6 +511,7 @@ const WorldMap = ({ isGlobe = false }) => {
+   // A player's own choice from Settings > Map. Empty means "whatever the
+   // scenario author set", so it changes nothing until it is filled in.
+   const labelFontOverride = useMapSettingValue(MAP_SETTING_KEYS.labelFont);
++  const flatPolitical = useMapSettingValue(MAP_SETTING_KEYS.basemapStyle) === "political-flat";
+   // PTR-1.7 is the default polity-name renderer The old MapLibre
+   // label stack remains mounted only as a last-resort fallback while PTR is
+   // waiting for canonical records, if PTR fails to mount, or when explicitly
+@@ -2136,9 +2137,9 @@ const WorldMap = ({ isGlobe = false }) => {
+         : stops.length > 0
+         ? ["match", ["get", "GID_0"], ...stops, fallback]
+         : fallback,
+-      "fill-opacity": PAX_POLITICAL_FILL_OPACITY,
++      "fill-opacity": flatPolitical ? 0.98 : PAX_POLITICAL_FILL_OPACITY,
+     };
+-  }, [colorMap, customFlag, regionOwnershipOverrides, ownerColorCss]);
++  }, [colorMap, customFlag, regionOwnershipOverrides, ownerColorCss, flatPolitical]);
+ 
+   const enrichedDisputedRegionData = useMemo(() => {
+     if (!disputedRegionData?.features?.length) return EMPTY_FEATURE_COLLECTION;
+@@ -2974,20 +2975,20 @@ const WorldMap = ({ isGlobe = false }) => {
+     () => customActive
+       ? {
+           "fill-color": DETAIL_FILL_COLOR,
+-          "fill-opacity": PAX_POLITICAL_FILL_OPACITY,
++          "fill-opacity": flatPolitical ? 0.98 : PAX_POLITICAL_FILL_OPACITY,
+           "fill-antialias": false,
+           "fill-outline-color": DETAIL_FILL_COLOR,
+         }
+       : { "fill-opacity": 0 },
+-    [customActive],
++    [customActive, flatPolitical],
+   );
+   const transitionAwareFillOpacity = useMemo(() => (customFlag
+-    ? buildPaxPoliticalFillOpacity([
++    ? (flatPolitical ? ["case", ["boolean", ["feature-state", "ownershipTransitionHidden"], false], 0, 0.98] : buildPaxPoliticalFillOpacity([
+         "boolean",
+         ["feature-state", "ownershipTransitionHidden"],
+         false,
+-      ])
+-    : 0), [customFlag]);
++      ]))
++    : 0), [customFlag, flatPolitical]);
+   const customFarFillOpacity = transitionAwareFillOpacity;
+   const customAuthoredFillOpacity = transitionAwareFillOpacity;
+ 
+diff --git a/src/Game/Map/World.jsx b/src/Game/Map/World.jsx
+index 6d8cb4f..7131a08 100644
+--- a/src/Game/Map/World.jsx
++++ b/src/Game/Map/World.jsx
+@@ -254,6 +254,12 @@ const WORLD_IMAGE_COORDS_GLOBE = [
+ ];
+ 
+ const buildWorldStyle = (basemapId, customBg, backgroundDeclared, isGlobe, terrainEnabled, offline = false) => {
++  // UX fork: ownership layers remain authoritative, without remote raster tiles.
++  if (basemapId === "political-flat") return {
++    version: 8, sources: {},
++    layers: [{ id: "strategy-map-base", type: "background", paint: { "background-color": "#a8c5d8" } }],
++    sky: { "atmosphere-blend": 0 },
++  };
+   // A custom uploaded map replaces the ESRI basemap entirely — no satellite or
+   // terrain tiles load at all (saves those requests), the uploaded map is the
+   // base layer, and the regions/labels from <Nations> paint on top of it.
+@@ -540,11 +546,11 @@ function World({ mapRef, projection, terrainEnabled, onInitialIdle }) {
+   // and basemap authoritative; only a real built-in id replaces them, so a
+   // stray value left in localStorage by an older build changes nothing.
+   const basemapOverride = useMapSettingValue(MAP_SETTING_KEYS.basemapStyle);
+-  const validBasemapOverride = isBuiltinBasemapId(basemapOverride) ? basemapOverride : "";
++  const validBasemapOverride = basemapOverride === "political-flat" || isBuiltinBasemapId(basemapOverride) ? basemapOverride : "";
+   const useScenarioBackground = !validBasemapOverride;
+   const effectiveCustomBg = useScenarioBackground ? customBg : null;
+   const effectiveBgDeclared = useScenarioBackground ? bgDeclared : false;
+-  const effectiveBasemap = resolveBasemapId({
++  const effectiveBasemap = validBasemapOverride === "political-flat" ? "political-flat" : resolveBasemapId({
+     overrideId: validBasemapOverride,
+     scenarioId: worldBasemap,
+     fallbackId: DEFAULT_BASEMAP_ID,
+@@ -703,13 +709,13 @@ function World({ mapRef, projection, terrainEnabled, onInitialIdle }) {
+   // the player has the setting enabled.
+   const terrain = useMemo(
+     () =>
+-      terrainEnabled && online && !effectiveCustomBg && !effectiveBgDeclared
++      terrainEnabled && online && !effectiveCustomBg && !effectiveBgDeclared && effectiveBasemap !== "political-flat"
+         ? {
+             source: "terrain-source",
+             exaggeration: 15,
+           }
+         : null,
+-    [terrainEnabled, online, effectiveCustomBg, effectiveBgDeclared],
++    [terrainEnabled, online, effectiveCustomBg, effectiveBgDeclared, effectiveBasemap],
+   );
+   // R5.1: use one renderer density for the entire session.
+   // R5.0 switched between 1x and native DPR around z4.5/z5.0.
+@@ -1086,13 +1092,10 @@ function World({ mapRef, projection, terrainEnabled, onInitialIdle }) {
+         key={mapInstanceKey}
+         ref={mapRef}
+         initialViewState={viewStateRef.current}
+-        minZoom={2.25}
++        minZoom={isGlobe ? 2.25 : -2}
+         maxZoom={16}
+         doubleClickZoom={false}
+-        maxBounds={[
+-          [-Infinity, -80],
+-          [Infinity, 85],
+-        ]}
++        maxBounds={isGlobe ? [[-Infinity, -80], [Infinity, 85]] : undefined}
+         cursor="default"
+         attributionControl={false}
+         dragRotate={false}
+@@ -1105,7 +1108,7 @@ function World({ mapRef, projection, terrainEnabled, onInitialIdle }) {
+         // The performance win comes from collapsing the country-label layer fanout,
+         // not from allowing city/country labels to overlap while the camera moves.
+         crossSourceCollisions={true}
+-        renderWorldCopies
++        renderWorldCopies={isGlobe}
+         // Cap MapLibre's per-source out-of-view tile-retention cache. Left unset it
+         // sizes dynamically to ~(ceil(w/tileSize)+1)*(ceil(h/tileSize)+1)*5 tiles PER
+         // source — ~270 at 1080p but ~800 at a 3840x2160 desktop viewport, and
+diff --git a/src/runtime/AppUpdateBanner.jsx b/src/runtime/AppUpdateBanner.jsx
+index 4c9243e..d772fe0 100644
+--- a/src/runtime/AppUpdateBanner.jsx
++++ b/src/runtime/AppUpdateBanner.jsx
+@@ -75,7 +75,7 @@ export default function AppUpdateBanner() {
+   // before.
+   const [desktop, setDesktop] = useState(null);
+   const isWeb = !isApp && WEB_BUILD !== "";
+-  const supported = isApp || isWeb || Boolean(desktop);
++  const supported = APP_TRACK !== "ux-beta" && (isApp || isWeb || Boolean(desktop));
+   const [latest, setLatest] = useState(null);
+   const [dismissed, setDismissed] = useState(() => {
+     try {
+diff --git a/src/runtime/countryStats.js b/src/runtime/countryStats.js
+index bf72035..ff7e367 100644
+--- a/src/runtime/countryStats.js
++++ b/src/runtime/countryStats.js
+@@ -321,7 +321,7 @@ const normalizeEconomy = (value) => {
+     else if (key === "unemployment") normalized = normalizePercent(value[key]);
+     else if (["inflation", "publicDebt"].includes(key)) {
+       const parsed = parseStatNumber(value[key]);
+-      normalized = parsed == null ? null : clamp(parsed, 0, 1000);
++      normalized = parsed == null ? null : clamp(parsed, key === "inflation" ? -100 : 0, 1000);
+     } else normalized = parseStatNumber(value[key]);
+ 
+     if (normalized != null && Number.isFinite(normalized)) out[key] = normalized;
